@@ -1,0 +1,70 @@
+/**
+ * Wire channel constants and Zod schemas for `ArchModelWire`.
+ * @module dsh-harness-arch-model-bundle/wire/schema
+ */
+
+import { z } from 'zod'
+
+/** Authenticated RPC channel prefix for architecture tree and diagram reads. */
+export const ARCH_MODEL_CHANNEL = '/arch-model'
+
+/** Authenticated SSE route path below `/api` (`EventSource('/api/arch-model/events?...')`). */
+export const ARCH_MODEL_EVENTS_PATH = '/api/arch-model/events'
+
+/** Authenticated static asset path below `/api` serving standalone offline `mermaid.min.js`. */
+export const ARCH_MODEL_MERMAID_ASSET_PATH = '/api/arch-model/mermaid.js'
+
+const targetSchema = z.object({
+  sessionId: z.string().min(1).optional(),
+  workspaceRoot: z.string().min(1).optional(),
+}).refine(
+  v => v.sessionId !== undefined || v.workspaceRoot !== undefined,
+  { message: 'Either sessionId or workspaceRoot is required.' },
+)
+
+export const getTreePayloadSchema = targetSchema
+
+export const getDiagramPayloadSchema = targetSchema.and(z.object({
+  path: z.string().min(1),
+}))
+
+export const annotationKindSchema = z.enum(['proposal', 'impl', 'question', 'design', 'commonality', 'drift'])
+export const annotationStatusSchema = z.enum(['open', 'resolved'])
+
+export const addAnnotationPayloadSchema = targetSchema.and(z.object({
+  path: z.string().min(1),
+  author: z.string().min(1).max(64).optional(),
+  kind: annotationKindSchema,
+  targets: z.array(z.string().min(1).max(128)).min(1).max(32),
+  message: z.string().min(1).max(2000),
+}))
+
+export const replyAnnotationPayloadSchema = targetSchema.and(z.object({
+  path: z.string().min(1),
+  id: z.string().min(1).max(64),
+  author: z.string().min(1).max(64).optional(),
+  message: z.string().min(1).max(2000),
+}))
+
+export const setAnnotationStatusPayloadSchema = targetSchema.and(z.object({
+  path: z.string().min(1),
+  id: z.string().min(1).max(64),
+  status: annotationStatusSchema,
+}))
+
+export const deleteAnnotationPayloadSchema = targetSchema.and(z.object({
+  path: z.string().min(1),
+  id: z.string().min(1).max(64),
+}))
+
+export const clearResolvedAnnotationsPayloadSchema = targetSchema.and(z.object({
+  path: z.string().min(1),
+}))
+
+export type GetTreePayload = z.infer<typeof getTreePayloadSchema>
+export type GetDiagramPayload = z.infer<typeof getDiagramPayloadSchema>
+export type AddAnnotationPayload = z.infer<typeof addAnnotationPayloadSchema>
+export type ReplyAnnotationPayload = z.infer<typeof replyAnnotationPayloadSchema>
+export type SetAnnotationStatusPayload = z.infer<typeof setAnnotationStatusPayloadSchema>
+export type DeleteAnnotationPayload = z.infer<typeof deleteAnnotationPayloadSchema>
+export type ClearResolvedAnnotationsPayload = z.infer<typeof clearResolvedAnnotationsPayloadSchema>

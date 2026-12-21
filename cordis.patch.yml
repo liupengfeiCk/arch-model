@@ -1,0 +1,26 @@
+# The dsh-harness-arch-model-bundle patch: mounts the project architecture
+# modeling (.arch/) capability as decoupled host rows.
+#
+#   - arch-model:       core ArchModelService (directory tree, diagram read, fs watch)
+#   - arch-model-wire:  authenticated /arch-model RPC + /api/arch-model/events SSE push
+#   - arch-model-guide: bundled arch-modeling skill provider
+
+- insert:
+    - id: arch-model
+      name: 'dsh-harness-arch-model-bundle'
+
+    - id: arch-model-wire
+      name: 'dsh-harness-arch-model-bundle/wire'
+      inject:
+        connection:
+          required: true
+        webServer:
+          required: true
+        archModel:
+          required: true
+
+    - id: arch-model-guide
+      name: 'dsh-harness-arch-model-bundle/guide'
+      inject:
+        skills:
+          required: true
