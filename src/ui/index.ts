@@ -88,7 +88,48 @@ export function apply(ctx: ClientContext): void {
     return false
   }
 
-  const webViewFace: ArchWebViewInjected = { wire, sendToSession }
+  /**
+   * Direct send path for the companion chat dock: bypasses `conversation.input`
+   * so the host's main Lexical composer is never disturbed.
+   */
+  const sendDirectToSession = async (sessionId: string, prompt: string): Promise<boolean> => {
+    const sessions = ctx.get('sessions')
+    if (sessions !== undefined) {
+      const actx = sessions.scope(sessionId as SessionId)
+      if (actx !== undefined) {
+        try {
+          await actx.conversation.send(prompt)
+          return true
+        } catch {
+          // Fall back to sendToSession below.
+        }
+      }
+    }
+    return await sendToSession(sessionId, prompt, true)
+  }
+
+  const stopSession = async (sessionId: string): Promise<boolean> => {
+    const sessions = ctx.get('sessions')
+    if (sessions !== undefined) {
+      const binding = sessions.binding(sessionId as SessionId)
+      if (binding !== undefined) {
+        try {
+          const res = await binding.session.cancel()
+          return res.ok
+        } catch {
+          return false
+        }
+      }
+    }
+    return false
+  }
+
+  const webViewFace: ArchWebViewInjected = {
+    wire,
+    sendToSession,
+    sendDirectToSession,
+    stopSession,
+  }
   ctx.effect(
     () => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
       {

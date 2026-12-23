@@ -17,6 +17,9 @@ import type {
   Diagram,
   LiveFramePayload,
   ReplyAnnotationRequest,
+  VoiceStatus,
+  VoiceTranscribeRequest,
+  VoiceTranscribeResult,
 } from './types.ts'
 
 export type { LiveFramePayload } from './types.ts'
@@ -116,6 +119,11 @@ export interface ArchModelWireClient {
     proposalId?: string,
     signal?: AbortSignal,
   ): Promise<ArchWireResult<{ readonly discarded: boolean }>>
+  getVoiceStatus?(signal?: AbortSignal): Promise<ArchWireResult<VoiceStatus>>
+  transcribeAudio?(
+    request: VoiceTranscribeRequest,
+    signal?: AbortSignal,
+  ): Promise<ArchWireResult<VoiceTranscribeResult>>
   subscribeChanges(
     target: ArchTarget,
     callbacks: {
@@ -243,6 +251,18 @@ export function createArchModelWireClient(rpc: ClientConnectionRpc): ArchModelWi
       const res = await rpc.call(ARCH_MODEL_CHANNEL, 'discardProposal', payload, signal)
       if (!res.ok) return { ok: false, error: res.error }
       return { ok: true, value: res.value as { readonly discarded: boolean } }
+    },
+
+    async getVoiceStatus(signal) {
+      const res = await rpc.call(ARCH_MODEL_CHANNEL, 'getVoiceStatus', {}, signal)
+      if (!res.ok) return { ok: false, error: res.error }
+      return { ok: true, value: res.value as VoiceStatus }
+    },
+
+    async transcribeAudio(request, signal) {
+      const res = await rpc.call(ARCH_MODEL_CHANNEL, 'transcribeAudio', request, signal)
+      if (!res.ok) return { ok: false, error: res.error }
+      return { ok: true, value: res.value as VoiceTranscribeResult }
     },
 
     subscribeChanges(target, callbacks, proposalId) {

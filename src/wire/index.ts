@@ -20,9 +20,15 @@ import {
 import { RequestBoundary } from '../request-boundary.ts'
 import type { ViewStreamFrame, ViewStreamSubscription } from '../view-stream.ts'
 import {
+  inspectVoiceStatus,
+  transcribeVoiceAudio,
+  VoiceTranscribeError,
+} from '../voice-transcribe.ts'
+import {
   ARCH_MODEL_CHANNEL,
   ARCH_MODEL_EVENTS_PATH,
   ARCH_MODEL_MERMAID_ASSET_PATH,
+  transcribeAudioPayloadSchema,
 } from './schema.ts'
 
 export {
@@ -32,12 +38,44 @@ export {
 } from './schema.ts'
 
 export async function dispatchArchModelRpc(
-  _ctx: Context,
+  ctx: Context,
   service: ArchModelService,
   endpoint: string,
   payload: unknown,
   signal?: AbortSignal,
 ): Promise<RpcResult<unknown>> {
+  if (endpoint === 'getVoiceStatus') {
+    return { ok: true, value: inspectVoiceStatus(ctx) }
+  }
+  if (endpoint === 'transcribeAudio') {
+    const parsed = transcribeAudioPayloadSchema.safeParse(payload)
+    if (!parsed.success) {
+      return {
+        ok: false,
+        error: {
+          code: 'bad-request',
+          message: parsed.error.issues[0]?.message ?? 'Invalid voice transcription payload.',
+          details: {},
+        },
+      }
+    }
+    try {
+      const value = await transcribeVoiceAudio(ctx, parsed.data, { signal })
+      return { ok: true, value }
+    } catch (err) {
+      if (err instanceof VoiceTranscribeError) {
+        return { ok: false, error: { code: err.code, message: err.message, details: {} } }
+      }
+      return {
+        ok: false,
+        error: {
+          code: 'voice-failed',
+          message: err instanceof Error ? err.message : String(err),
+          details: {},
+        },
+      }
+    }
+  }
   return await new RequestBoundary(
     service,
     service.viewQuery,

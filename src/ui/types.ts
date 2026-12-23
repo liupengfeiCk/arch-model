@@ -39,3 +39,10 @@ export type {
   TreeNode,
 } from '../dto/view.ts'
 export type { LiveFramePayload, LiveFrameType } from '../dto/stream.ts'
+export type {
+  VoiceHostProviderInfo,
+  VoiceProviderMode,
+  VoiceStatus,
+  VoiceTranscribeRequest,
+  VoiceTranscribeResult,
+} from '../dto/voice.ts'

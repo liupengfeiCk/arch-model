@@ -11,7 +11,7 @@ import type { Context } from '@deepseek-ai/cordis';
 import type { ConnectionRpcResult as RpcResult } from '@deepseek-ai/dsh-client-connection';
 import { type ArchModelService } from '../index.ts';
 export { ARCH_MODEL_CHANNEL, ARCH_MODEL_EVENTS_PATH, ARCH_MODEL_MERMAID_ASSET_PATH, } from './schema.ts';
-export declare function dispatchArchModelRpc(_ctx: Context, service: ArchModelService, endpoint: string, payload: unknown, signal?: AbortSignal): Promise<RpcResult<unknown>>;
+export declare function dispatchArchModelRpc(ctx: Context, service: ArchModelService, endpoint: string, payload: unknown, signal?: AbortSignal): Promise<RpcResult<unknown>>;
 export declare function handleArchModelEventsRequest(_ctx: Context, service: ArchModelService, request: Request): Promise<Response>;
 export declare function handleMermaidAssetRequest(): Promise<Response>;
 export declare const name = "arch-model-wire";

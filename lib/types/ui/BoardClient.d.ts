@@ -6,7 +6,7 @@
  */
 import type { ClientConnectionRpc } from '@deepseek-ai/dsh-client-connection/client';
 import { type AnnotationMutation, type ArchModelSubscription, type ArchModelWireClient, type ArchTarget, type ArchWireResult } from './wire-client.ts';
-import type { AddAnnotationRequest, ArchAnnotationStatus, ArchEdgeVerdict, ArchProposalApproveResult, ArchProposalSummary, ArchTree, Diagram, LiveFramePayload, ReplyAnnotationRequest } from './types.ts';
+import type { AddAnnotationRequest, ArchAnnotationStatus, ArchEdgeVerdict, ArchProposalApproveResult, ArchProposalSummary, ArchTree, Diagram, LiveFramePayload, ReplyAnnotationRequest, VoiceStatus, VoiceTranscribeRequest, VoiceTranscribeResult } from './types.ts';
 import type { ArchModelLocaleKey } from './locales.ts';
 export interface BoardInteractionContext {
     readonly translate: (key: ArchModelLocaleKey) => string;
@@ -53,6 +53,8 @@ export declare class BoardClient implements ArchModelWireClient {
     discardProposal(target: ArchTarget, proposalId?: string, signal?: AbortSignal): Promise<ArchWireResult<{
         readonly discarded: boolean;
     }>>;
+    getVoiceStatus(signal?: AbortSignal): Promise<ArchWireResult<VoiceStatus>>;
+    transcribeAudio(request: VoiceTranscribeRequest, signal?: AbortSignal): Promise<ArchWireResult<VoiceTranscribeResult>>;
     subscribeChanges(target: ArchTarget, callbacks: {
         readonly onTree?: (tree: ArchTree) => void;
         readonly onFrame?: (frame: LiveFramePayload) => void;

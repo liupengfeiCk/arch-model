@@ -1247,16 +1247,16 @@
 /* ==================== Interactive Architecture Evolution Board ==================== */
 
 .btnEvolve {
-  border-color: rgba(139, 92, 246, 0.45);
-  color: #8b5cf6;
-  font-weight: 600;
+  font-weight: 500;
 }
 
-.btnEvolve:hover:not(:disabled),
+.btnEvolve:hover:not(:disabled) {
+  background: rgba(128, 128, 128, 0.14);
+}
+
 .btnEvolveActive {
-  background: rgba(139, 92, 246, 0.16);
-  border-color: rgba(139, 92, 246, 0.65);
-  color: #7c3aed;
+  background: rgba(128, 128, 128, 0.2);
+  border-color: rgba(128, 128, 128, 0.45);
 }
 
 .evolveDrawer {
@@ -1766,4 +1766,715 @@
   background: rgba(236, 72, 153, 0.14);
   color: #f472b6;
   flex-shrink: 0;
+}
+
+/* ==================== Companion Main-Agent Chat Dock + Voice Input ==================== */
+
+.btnChatDock {
+  position: relative;
+  font-weight: 500;
+}
+
+.btnChatDock:hover:not(:disabled) {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.btnChatDockActive {
+  background: rgba(128, 128, 128, 0.2);
+  border-color: rgba(128, 128, 128, 0.45);
+}
+
+.chatToolbarDot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: #22c55e;
+  animation: archChatPulse 1.4s ease-in-out infinite;
+}
+
+.chatDock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: 260px;
+  max-width: 640px;
+  height: 100%;
+  border-left: 1px solid var(--border-color, rgba(128, 128, 128, 0.18));
+  background: var(--bg-primary, var(--dsh-surface-base, #111317));
+  overflow: hidden;
+}
+
+.chatResizeHandle {
+  position: absolute;
+  top: 0;
+  left: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 6;
+  transition: background-color 0.14s ease;
+}
+
+.chatResizeHandle:hover {
+  background: rgba(148, 163, 184, 0.28);
+}
+
+.chatHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-color, rgba(128, 128, 128, 0.16));
+  flex-shrink: 0;
+}
+
+.chatHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.chatStatusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.45);
+  flex-shrink: 0;
+}
+
+.chatStatusDotRunning {
+  background: #22c55e;
+  animation: archChatPulse 1.2s ease-in-out infinite;
+}
+
+.chatTitle {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.chatStatusLabel {
+  font-size: 11px;
+  opacity: 0.48;
+  white-space: nowrap;
+}
+
+.chatCloseBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  padding: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+
+.chatCloseBtn:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.chatMessages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chatEmpty {
+  margin: auto 0;
+  padding: 20px 14px;
+  text-align: center;
+  opacity: 0.58;
+}
+
+.chatEmptyTitle {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.chatEmptyHint {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.chatMsgUser {
+  align-self: stretch;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.1);
+  border: 1px solid rgba(128, 128, 128, 0.16);
+  font-size: 12.5px;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.chatMsgContextTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  opacity: 0.62;
+  margin-bottom: 5px;
+}
+
+.chatMsgUserBody {
+  white-space: pre-wrap;
+}
+
+.chatMsgAssistant {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 2px 2px;
+  font-size: 12.5px;
+  line-height: 1.62;
+  word-break: break-word;
+}
+
+.chatMsgStreaming {
+  padding-left: 9px;
+  border-left: 2px solid rgba(148, 163, 184, 0.4);
+}
+
+.chatMarkdown {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.chatTextSegment {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.chatHeading {
+  font-weight: 600;
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.chatListItem {
+  display: flex;
+  gap: 6px;
+  padding-left: 2px;
+}
+
+.chatListBullet {
+  opacity: 0.48;
+  flex-shrink: 0;
+}
+
+.chatBlankLine {
+  height: 5px;
+}
+
+.chatInlineCode {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.16);
+}
+
+.chatCodeBlock {
+  margin: 5px 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(128, 128, 128, 0.16);
+  background: rgba(0, 0, 0, 0.24);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.48;
+  overflow-x: auto;
+}
+
+.chatLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  opacity: 0.88;
+}
+
+.chatReasoning {
+  font-size: 11.5px;
+  opacity: 0.6;
+  border-left: 1.5px solid rgba(148, 163, 184, 0.3);
+  padding-left: 8px;
+}
+
+.chatReasoningSummary {
+  cursor: pointer;
+  user-select: none;
+  font-weight: 500;
+}
+
+.chatReasoningBody {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow-y: auto;
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0.88;
+}
+
+.chatToolPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 1px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  opacity: 0.52;
+}
+
+.chatToolRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 1px 0;
+  font-size: 11px;
+  opacity: 0.56;
+  max-width: 100%;
+}
+
+.chatToolRowIcon {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.8;
+}
+
+.chatToolRowRunning {
+  opacity: 0.85;
+}
+
+.chatToolRowError {
+  opacity: 1;
+  color: #f87171;
+}
+
+.chatToolName {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chatInterruptedTag {
+  font-size: 10.5px;
+  opacity: 0.6;
+  align-self: flex-start;
+}
+
+.chatTurnError {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: #f87171;
+  font-size: 11.5px;
+}
+
+.chatJumpBottom {
+  position: absolute;
+  right: 12px;
+  bottom: 146px;
+  z-index: 4;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.28));
+  background: var(--bg-secondary, var(--dsh-surface-elevated, #1c1f26));
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+.chatComposer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--border-color, rgba(128, 128, 128, 0.14));
+  flex-shrink: 0;
+}
+
+.chatComposerCard {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.22));
+  background: rgba(128, 128, 128, 0.055);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.chatComposerCard:focus-within {
+  border-color: rgba(148, 163, 184, 0.45);
+  background: rgba(128, 128, 128, 0.075);
+}
+
+.chatContextRow {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 8px 0;
+}
+
+.chatContextChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  opacity: 0.42;
+  font-size: 11px;
+  cursor: pointer;
+  transition: opacity 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.chatContextChip:hover {
+  opacity: 0.85;
+  background: rgba(128, 128, 128, 0.1);
+}
+
+.chatContextChipOn {
+  opacity: 0.82;
+  background: rgba(128, 128, 128, 0.12);
+  border-color: rgba(128, 128, 128, 0.2);
+}
+
+.chatContextPath {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chatContextTargets {
+  font-weight: 500;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.voiceLiveBanner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(239, 68, 68, 0.09);
+  border: 1px solid rgba(239, 68, 68, 0.26);
+  font-size: 11.5px;
+}
+
+.voicePulseDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+  animation: archChatPulse 0.9s ease-in-out infinite;
+}
+
+.voiceLiveTimer {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 500;
+  color: #f87171;
+  flex-shrink: 0;
+}
+
+.voiceInterimText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.voiceCancelLink {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.voiceCancelLink:hover {
+  opacity: 1;
+}
+
+.chatErrorBanner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.24);
+  color: #f87171;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.chatTextarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  min-height: 56px;
+  max-height: 160px;
+  padding: 8px 10px 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.5;
+  outline: none;
+}
+
+.chatTextarea::placeholder {
+  opacity: 0.45;
+}
+
+.chatComposerActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px 7px;
+}
+
+.chatVoiceControls,
+.chatSubmitControls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.chatVoiceBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  opacity: 0.78;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.12s ease, background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.chatVoiceBtn:hover:not(:disabled) {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.chatVoiceBtnRecording {
+  opacity: 1;
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+}
+
+.chatVoiceBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.chatVoiceGearBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  max-width: 145px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  opacity: 0.55;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+
+.chatVoiceGearBtn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chatVoiceGearBtn:hover,
+.chatVoiceGearBtnActive {
+  opacity: 0.95;
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.chatStopBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: rgba(128, 128, 128, 0.12);
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.chatStopBtn:hover {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #f87171;
+}
+
+.chatSendBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
+  background: var(--text-primary, rgba(236, 240, 248, 0.92));
+  color: var(--bg-primary, #111317);
+  cursor: pointer;
+  transition: opacity 0.12s ease, transform 0.1s ease;
+}
+
+.chatSendBtn:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.chatSendBtn:disabled {
+  background: rgba(128, 128, 128, 0.2);
+  color: inherit;
+  opacity: 0.4;
+  cursor: default;
+}
+
+.voiceSettingsPopover {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 10px 4px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.22));
+  background: var(--bg-secondary, var(--dsh-surface-elevated, rgba(26, 29, 36, 0.98)));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.voiceSettingsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.voiceField {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.voiceField > span {
+  font-size: 11px;
+  opacity: 0.62;
+}
+
+.voiceFieldRow {
+  display: flex;
+  gap: 6px;
+}
+
+.voiceSelect,
+.voiceInput {
+  width: 100%;
+  box-sizing: border-box;
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.24));
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+  font-size: 11.5px;
+  outline: none;
+}
+
+.voiceSelect:focus,
+.voiceInput:focus {
+  border-color: rgba(148, 163, 184, 0.5);
+}
+
+.voiceCheckbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  opacity: 0.85;
+}
+
+.chatSpinner {
+  display: inline-block;
+  animation: archChatSpin 1.1s linear infinite;
+}
+
+@keyframes archChatPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes archChatSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }

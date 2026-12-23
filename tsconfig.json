@@ -18,6 +18,7 @@
     "src/view-stream.ts",
     "src/review-ledger.ts",
     "src/request-boundary.ts",
+    "src/voice-transcribe.ts",
     "src/service.ts",
     "src/index.ts",
     "src/guide.ts",

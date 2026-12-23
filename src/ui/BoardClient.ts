@@ -24,6 +24,9 @@ import type {
   Diagram,
   LiveFramePayload,
   ReplyAnnotationRequest,
+  VoiceStatus,
+  VoiceTranscribeRequest,
+  VoiceTranscribeResult,
 } from './types.ts'
 import type { ArchModelLocaleKey } from './locales.ts'
 
@@ -266,6 +269,32 @@ export class BoardClient implements ArchModelWireClient {
     signal?: AbortSignal,
   ): Promise<ArchWireResult<{ readonly discarded: boolean }>> {
     return this.impl.discardProposal(target, proposalId, signal)
+  }
+
+  getVoiceStatus(signal?: AbortSignal): Promise<ArchWireResult<VoiceStatus>> {
+    return this.impl.getVoiceStatus
+      ? this.impl.getVoiceStatus(signal)
+      : Promise.resolve({
+          ok: true,
+          value: {
+            hostSpeechAvailable: false,
+            hostSpeechProviders: [],
+            customAsrConfigured: false,
+            defaultCustomModel: 'whisper-1',
+          },
+        })
+  }
+
+  transcribeAudio(
+    request: VoiceTranscribeRequest,
+    signal?: AbortSignal,
+  ): Promise<ArchWireResult<VoiceTranscribeResult>> {
+    return this.impl.transcribeAudio
+      ? this.impl.transcribeAudio(request, signal)
+      : Promise.resolve({
+          ok: false,
+          error: { code: 'voice-unconfigured', message: 'Voice transport unavailable.' },
+        })
   }
 
   subscribeChanges(

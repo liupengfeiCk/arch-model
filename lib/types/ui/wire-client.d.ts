@@ -5,7 +5,7 @@
  * @module dsh-harness-arch-model-bundle/ui/wire-client
  */
 import type { ClientConnectionRpc } from '@deepseek-ai/dsh-client-connection/client';
-import type { AddAnnotationRequest, ArchAnnotationStatus, ArchEdgeVerdict, ArchProposalApproveResult, ArchProposalSummary, ArchTree, Diagram, LiveFramePayload, ReplyAnnotationRequest } from './types.ts';
+import type { AddAnnotationRequest, ArchAnnotationStatus, ArchEdgeVerdict, ArchProposalApproveResult, ArchProposalSummary, ArchTree, Diagram, LiveFramePayload, ReplyAnnotationRequest, VoiceStatus, VoiceTranscribeRequest, VoiceTranscribeResult } from './types.ts';
 export type { LiveFramePayload } from './types.ts';
 export { LiveFrameContractError, parseLiveFramePayload } from '../dto/stream.ts';
 export declare const ARCH_MODEL_CHANNEL = "/arch-model";
@@ -63,6 +63,8 @@ export interface ArchModelWireClient {
     discardProposal(target: ArchTarget, proposalId?: string, signal?: AbortSignal): Promise<ArchWireResult<{
         readonly discarded: boolean;
     }>>;
+    getVoiceStatus?(signal?: AbortSignal): Promise<ArchWireResult<VoiceStatus>>;
+    transcribeAudio?(request: VoiceTranscribeRequest, signal?: AbortSignal): Promise<ArchWireResult<VoiceTranscribeResult>>;
     subscribeChanges(target: ArchTarget, callbacks: {
         readonly onTree?: (tree: ArchTree) => void;
         readonly onFrame?: (frame: LiveFramePayload) => void;

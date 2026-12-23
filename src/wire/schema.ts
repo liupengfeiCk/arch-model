@@ -89,6 +89,17 @@ export const approveProposalPayloadSchema = workspaceTargetSchema.and(z.object({
 
 export const discardProposalPayloadSchema = targetSchema
 
+export const transcribeAudioPayloadSchema = z.object({
+  audioBase64: z.string().min(1),
+  mimeType: z.string().min(1).max(128).optional(),
+  language: z.string().min(1).max(32).optional(),
+  prompt: z.string().max(1000).optional(),
+  providerMode: z.enum(['auto', 'host', 'custom']).optional(),
+  customEndpoint: z.string().max(1024).optional(),
+  customApiKey: z.string().max(512).optional(),
+  customModel: z.string().max(128).optional(),
+})
+
 export type GetTreePayload = z.infer<typeof getTreePayloadSchema>
 export type GetDiagramPayload = z.infer<typeof getDiagramPayloadSchema>
 export type AddAnnotationPayload = z.infer<typeof addAnnotationPayloadSchema>
@@ -99,3 +110,4 @@ export type ClearResolvedAnnotationsPayload = z.infer<typeof clearResolvedAnnota
 export type SetEdgeVerdictPayload = z.infer<typeof setEdgeVerdictPayloadSchema>
 export type ApproveProposalPayload = z.infer<typeof approveProposalPayloadSchema>
 export type DiscardProposalPayload = z.infer<typeof discardProposalPayloadSchema>
+export type TranscribeAudioPayload = z.infer<typeof transcribeAudioPayloadSchema>

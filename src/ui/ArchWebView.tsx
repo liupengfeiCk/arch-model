@@ -19,7 +19,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react'
-import { ArchDiagramIcon } from './ArchIcon.tsx'
+import { ArchDiagramIcon, ChatPanelIcon, EvolveBranchIcon } from './ArchIcon.tsx'
 import {
   buildApproveHandoffPrompt,
   buildDiagramNotesFeedbackPrompt,
@@ -53,6 +53,7 @@ import { useDiagramRenderer } from './DiagramRenderer.tsx'
 import { DiagramStage, useDiagramStageState } from './DiagramStage.tsx'
 import { ReviewSurface, useReviewSurfaceState } from './ReviewSurface.tsx'
 import { EvolutionLens, useEvolutionLensState } from './EvolutionLens.tsx'
+import { AgentChatDock, type CompanionChatLegacySlice } from './AgentChatDock.tsx'
 import {
   clampZoom,
   collectScopeChoices,
@@ -67,6 +68,8 @@ import css from './ArchWebView.module.css'
 export interface ArchWebViewInjected {
   readonly wire: BoardClient
   readonly sendToSession?: (sessionId: string, prompt: string, submit?: boolean) => Promise<boolean>
+  readonly sendDirectToSession?: (sessionId: string, prompt: string) => Promise<boolean>
+  readonly stopSession?: (sessionId: string) => Promise<boolean>
 }
 
 export type ArchWebViewProps =
@@ -75,9 +78,31 @@ export type ArchWebViewProps =
   & InjectFace<ArchWebViewInjected>
 
 export function ArchWebView(props: ArchWebViewProps): ReactNode {
-  const { sessionId, useSessions, useTabInfo, wire, sendToSession, t } = props
+  const {
+    sessionId,
+    useSessions,
+    useSession,
+    useConversation,
+    useTabInfo,
+    wire,
+    sendToSession,
+    sendDirectToSession,
+    stopSession,
+    t,
+  } = props
   const { tab } = useTabInfo()
   const cwd = useSessions(sessions => selectSessionDirectory(sessions, sessionId))
+  const sessionRunning = typeof useSession === 'function' ? useSession(s => s.running) : false
+  const chatLegacy = typeof useConversation === 'function'
+    ? useConversation((s) => {
+        const views = s.views as { get: (target: string) => unknown }
+        const chat = views.get('chat') as { readonly legacy?: CompanionChatLegacySlice } | undefined
+        return chat?.legacy
+      })
+    : undefined
+
+  const [chatDockOpen, setChatDockOpen] = useState(false)
+  const [chatFocusedTargets, setChatFocusedTargets] = useState<string[]>([])
 
   const [tree, setTree] = useState<ArchTree | null>(null)
   const [treeLoading, setTreeLoading] = useState(false)
@@ -528,6 +553,22 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
       return
     }
 
+    // 4. When companion chat dock is open, clicking a non-link diagram node focuses it for discussion.
+    if (chatDockOpen) {
+      const nodeEl = rawTarget.closest('[data-arch-node-id]')
+      if (nodeEl !== null) {
+        const nodeId = nodeEl.getAttribute('data-arch-node-id')
+        if (nodeId !== null && nodeId.length > 0) {
+          e.preventDefault()
+          e.stopPropagation()
+          setChatFocusedTargets(prev => (
+            prev.includes(nodeId) ? prev.filter(item => item !== nodeId) : [...prev, nodeId]
+          ))
+          return
+        }
+      }
+    }
+
     // Clicking empty canvas dismisses open thread popover.
     if (popoverState !== null) {
       setPopoverState(null)
@@ -535,6 +576,7 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
   }, [
     annotations,
     annotateMode,
+    chatDockOpen,
     popoverState,
     openPopoverForAnnotation,
     handleToggleTargetSelection,
@@ -829,6 +871,27 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
     })
   }, [selectedPath, executeAnnotationAction, clearReviewSurfaceAfterSuccess])
 
+  useEffect(() => {
+    setChatFocusedTargets([])
+  }, [selectedPath, activeProposalId])
+
+  const handleSendCompanionChat = useCallback(async (prompt: string): Promise<boolean> => {
+    if (sendDirectToSession !== undefined) {
+      return await sendDirectToSession(sessionId, prompt)
+    }
+    if (sendToSession !== undefined) {
+      return await sendToSession(sessionId, prompt, true)
+    }
+    return false
+  }, [sendDirectToSession, sendToSession, sessionId])
+
+  const handleStopCompanionSession = useCallback(async (): Promise<boolean> => {
+    if (stopSession === undefined) return false
+    return await stopSession(sessionId)
+  }, [sessionId, stopSession])
+
+  const effectiveChatTargets = selectedTargets.length > 0 ? selectedTargets : chatFocusedTargets
+
   const handleCopySource = useCallback((): void => {
     if (diagram === null || typeof navigator === 'undefined' || !navigator.clipboard) return
     void navigator.clipboard.writeText(diagram.mermaid).then(() => {
@@ -1007,9 +1070,22 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
               title={t('evolve.buttonTooltip')}
               data-arch-evolve-btn
             >
-              ✦ {t('evolve.button')}
+              <EvolveBranchIcon size={13} />
+              <span>{t('evolve.button')}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            className={`${css.btn} ${css.btnChatDock} ${chatDockOpen ? css.btnChatDockActive : ''}`}
+            onClick={() => { setChatDockOpen(open => !open) }}
+            title={t('chat.buttonTooltip')}
+            data-arch-chat-toggle-btn
+          >
+            <ChatPanelIcon size={13} />
+            <span>{t('chat.button')}</span>
+            {sessionRunning && <span className={css.chatToolbarDot} />}
+          </button>
 
           {diagram !== null && (
             <button type="button" className={css.btn} onClick={handleCopySource}>
@@ -1174,6 +1250,25 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
           handleSvgClick={handleSvgClick}
           navigateTo={navigateTo}
         />
+
+        {chatDockOpen && (
+          <AgentChatDock
+            sessionId={sessionId}
+            running={sessionRunning}
+            legacy={chatLegacy}
+            focus={{
+              diagramPath: selectedPath,
+              selectedTargets: effectiveChatTargets,
+              activeProposalId,
+              diagramMermaid: diagram?.mermaid ?? null,
+            }}
+            wire={wire}
+            onSendMessage={handleSendCompanionChat}
+            onStopSession={stopSession !== undefined ? handleStopCompanionSession : undefined}
+            onClose={() => { setChatDockOpen(false) }}
+            t={t}
+          />
+        )}
       </div>
     </div>
   )

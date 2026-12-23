@@ -128,6 +128,20 @@ export declare const discardProposalPayloadSchema: z.ZodIntersection<z.ZodObject
 }, z.core.$strip>, z.ZodObject<{
     proposalId: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>>;
+export declare const transcribeAudioPayloadSchema: z.ZodObject<{
+    audioBase64: z.ZodString;
+    mimeType: z.ZodOptional<z.ZodString>;
+    language: z.ZodOptional<z.ZodString>;
+    prompt: z.ZodOptional<z.ZodString>;
+    providerMode: z.ZodOptional<z.ZodEnum<{
+        auto: "auto";
+        host: "host";
+        custom: "custom";
+    }>>;
+    customEndpoint: z.ZodOptional<z.ZodString>;
+    customApiKey: z.ZodOptional<z.ZodString>;
+    customModel: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
 export type GetTreePayload = z.infer<typeof getTreePayloadSchema>;
 export type GetDiagramPayload = z.infer<typeof getDiagramPayloadSchema>;
 export type AddAnnotationPayload = z.infer<typeof addAnnotationPayloadSchema>;
@@ -138,4 +152,5 @@ export type ClearResolvedAnnotationsPayload = z.infer<typeof clearResolvedAnnota
 export type SetEdgeVerdictPayload = z.infer<typeof setEdgeVerdictPayloadSchema>;
 export type ApproveProposalPayload = z.infer<typeof approveProposalPayloadSchema>;
 export type DiscardProposalPayload = z.infer<typeof discardProposalPayloadSchema>;
+export type TranscribeAudioPayload = z.infer<typeof transcribeAudioPayloadSchema>;
 //# sourceMappingURL=schema.d.ts.map

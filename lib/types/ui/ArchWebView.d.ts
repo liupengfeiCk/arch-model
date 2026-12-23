@@ -12,6 +12,8 @@ import { type BoardClient } from './BoardClient.ts';
 export interface ArchWebViewInjected {
     readonly wire: BoardClient;
     readonly sendToSession?: (sessionId: string, prompt: string, submit?: boolean) => Promise<boolean>;
+    readonly sendDirectToSession?: (sessionId: string, prompt: string) => Promise<boolean>;
+    readonly stopSession?: (sessionId: string) => Promise<boolean>;
 }
 export type ArchWebViewProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<'archModel'> & InjectFace<ArchWebViewInjected>;
 export declare function ArchWebView(props: ArchWebViewProps): ReactNode;
