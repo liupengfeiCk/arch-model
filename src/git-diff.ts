@@ -18,39 +18,23 @@ import { realpath } from 'node:fs/promises'
 import { relative, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
 import { stripAnnotationLines } from './annotations.ts'
+import type {
+  ArchGitFileStatus,
+  DiagramDiff,
+  DiagramDiffLine,
+  DiagramNodeDiff,
+  DiagramRemovedNode,
+} from './dto/view.ts'
+
+export type {
+  ArchGitFileStatus,
+  DiagramDiff,
+  DiagramDiffLine,
+  DiagramNodeDiff,
+  DiagramRemovedNode,
+} from './dto/view.ts'
 
 const execFileAsync = promisify(execFile)
-
-export type ArchGitFileStatus = 'added' | 'modified'
-
-export interface DiagramNodeDiff {
-  readonly id: string
-  readonly status: 'added' | 'modified'
-  readonly beforeLabel?: string | undefined
-  readonly afterLabel?: string | undefined
-}
-
-export interface DiagramRemovedNode {
-  readonly id: string
-  readonly label: string
-}
-
-export interface DiagramDiffLine {
-  readonly type: 'context' | 'add' | 'del'
-  readonly text: string
-  readonly oldLine?: number | undefined
-  readonly newLine?: number | undefined
-}
-
-export interface DiagramDiff {
-  readonly fileStatus: 'added' | 'modified' | 'unchanged'
-  readonly baseRef: string
-  readonly nodes: readonly DiagramNodeDiff[]
-  readonly removedNodes: readonly DiagramRemovedNode[]
-  readonly lines: readonly DiagramDiffLine[]
-  readonly addedLines: number
-  readonly removedLines: number
-}
 
 export interface ArchGitContext {
   readonly available: boolean

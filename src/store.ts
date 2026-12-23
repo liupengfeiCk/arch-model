@@ -6,12 +6,13 @@
  */
 
 import { existsSync, readdirSync, realpathSync, watch, type FSWatcher } from 'node:fs'
-import { readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
+import { lstat, readdir, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, posix, relative, resolve } from 'node:path'
 import {
   ARCH_DIR_NAME,
   ArchNotFoundError,
   ArchPathError,
+  EVOLVE_DIR_NAME,
   type ArchLocation,
 } from './types.ts'
 
@@ -26,6 +27,9 @@ export interface ArchModelStore {
   watch(workspaceRoot: string, onChange: () => void): () => void
 }
 
+/** Narrow formal-diagram face consumed by overlay/lifecycle code; no watcher requirement. */
+export type ArchFileStore = Pick<ArchModelStore, 'listFiles' | 'read' | 'writeExisting'>
+
 /**
  * Auto-discover the modeling target root for a workspace:
  * workspace-root `.arch/` first, otherwise the shallowest nested `.arch/`.
@@ -37,9 +41,10 @@ export interface ArchLocator {
 /** Common heavy directories skipped while searching for nested `.arch/` roots. */
 const DISCOVERY_IGNORED_DIRS = new Set(['node_modules', '.git'])
 
-async function isDirectory(path: string): Promise<boolean> {
+async function isRealDirectory(path: string): Promise<boolean> {
   try {
-    return (await stat(path)).isDirectory()
+    const info = await lstat(path)
+    return !info.isSymbolicLink() && info.isDirectory()
   } catch {
     return false
   }
@@ -101,7 +106,7 @@ export class FsArchLocator implements ArchLocator {
     const root = resolve(workspaceRoot)
     const defaultRoot = join(root, ARCH_DIR_NAME)
 
-    if (await isDirectory(defaultRoot)) {
+    if (await isRealDirectory(defaultRoot)) {
       return { state: 'FOUND', archRoot: defaultRoot, candidates: [defaultRoot] }
     }
 
@@ -119,7 +124,7 @@ export class FsArchLocator implements ArchLocator {
         for (const entry of entries) {
           const abs = join(dir, entry.name)
           if (entry.name === ARCH_DIR_NAME) {
-            if (await isDirectory(abs)) candidates.push(abs)
+            if (await isRealDirectory(abs)) candidates.push(abs)
             continue
           }
           if (!entry.isDirectory()) continue
@@ -151,11 +156,9 @@ export class FsArchModelStore implements ArchModelStore {
 
   async listFiles(rootDir: string): Promise<readonly string[]> {
     const root = resolve(rootDir)
-    let rootReal: string
     try {
-      const info = await stat(root)
-      if (!info.isDirectory()) return []
-      rootReal = await realpath(root)
+      const info = await lstat(root)
+      if (info.isSymbolicLink() || !info.isDirectory()) return []
     } catch (err) {
       if (isMissingError(err)) return []
       throw err
@@ -173,6 +176,8 @@ export class FsArchModelStore implements ArchModelStore {
 
       for (const entry of entries) {
         if (entry.name.startsWith('.')) continue
+        // e5: never follow symbolic links while enumerating formal diagrams.
+        if (entry.isSymbolicLink()) continue
         const childAbs = join(dirAbs, entry.name)
         const childRel = relPrefix === '' ? entry.name : `${relPrefix}/${entry.name}`
 
@@ -180,20 +185,6 @@ export class FsArchModelStore implements ArchModelStore {
           await walk(childAbs, childRel)
         } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.mmd')) {
           files.push(childRel)
-        } else if (entry.isSymbolicLink()) {
-          // Only follow symlinks that resolve strictly inside `.arch/`.
-          try {
-            const targetReal = await realpath(childAbs)
-            if (!isInsideRoot(rootReal, targetReal)) continue
-            const targetInfo = await stat(targetReal)
-            if (targetInfo.isDirectory()) {
-              await walk(childAbs, childRel)
-            } else if (targetInfo.isFile() && entry.name.toLowerCase().endsWith('.mmd')) {
-              files.push(childRel)
-            }
-          } catch {
-            // Broken or inaccessible symlink — ignore silently.
-          }
         }
       }
     }
@@ -211,43 +202,47 @@ export class FsArchModelStore implements ArchModelStore {
       throw new ArchPathError(`Diagram path escapes ${ARCH_DIR_NAME}/: ${JSON.stringify(relativePath)}`)
     }
 
-    let rootReal: string
     try {
-      rootReal = await realpath(root)
+      const rootInfo = await lstat(root)
+      if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) {
+        throw new ArchNotFoundError(`Diagram not found (no ${ARCH_DIR_NAME}/ directory in workspace): ${cleanRel}`)
+      }
     } catch (err) {
+      if (err instanceof ArchNotFoundError) throw err
       if (isMissingError(err)) {
         throw new ArchNotFoundError(`Diagram not found (no ${ARCH_DIR_NAME}/ directory in workspace): ${cleanRel}`)
       }
       throw err
     }
 
-    let targetReal: string
-    try {
-      targetReal = await realpath(targetAbs)
-    } catch (err) {
-      if (isMissingError(err)) {
-        throw new ArchNotFoundError(`Diagram not found under ${ARCH_DIR_NAME}/: ${cleanRel}`)
+    const segments = cleanRel.split('/')
+    let cursor = root
+    let finalInfo: Awaited<ReturnType<typeof lstat>> | undefined
+    for (let i = 0; i < segments.length; i += 1) {
+      cursor = join(cursor, segments[i]!)
+      let info: Awaited<ReturnType<typeof lstat>>
+      try {
+        info = await lstat(cursor)
+      } catch (err) {
+        if (isMissingError(err)) {
+          throw new ArchNotFoundError(`Diagram not found under ${ARCH_DIR_NAME}/: ${cleanRel}`)
+        }
+        throw err
       }
-      throw err
-    }
-
-    if (!isInsideRoot(rootReal, targetReal)) {
-      throw new ArchPathError(`Diagram symlink target escapes ${ARCH_DIR_NAME}/: ${cleanRel}`)
-    }
-
-    try {
-      const info = await stat(targetReal)
-      if (!info.isFile()) {
+      // e5: any symbolic link inside the formal root is skipped, never followed.
+      if (info.isSymbolicLink()) {
+        throw new ArchNotFoundError(`Diagram path contains a symbolic link and is skipped: ${cleanRel}`)
+      }
+      if (i < segments.length - 1 && !info.isDirectory()) {
         throw new ArchNotFoundError(`Diagram path is not a file: ${cleanRel}`)
       }
-      return targetReal
-    } catch (err) {
-      if (err instanceof ArchNotFoundError) throw err
-      if (isMissingError(err)) {
-        throw new ArchNotFoundError(`Diagram not found under ${ARCH_DIR_NAME}/: ${cleanRel}`)
-      }
-      throw err
+      finalInfo = info
     }
+
+    if (finalInfo === undefined || !finalInfo.isFile()) {
+      throw new ArchNotFoundError(`Diagram path is not a file: ${cleanRel}`)
+    }
+    return targetAbs
   }
 
   async read(rootDir: string, relativePath: string): Promise<string> {
@@ -272,7 +267,9 @@ export class FsArchModelStore implements ArchModelStore {
     let closed = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let workspaceWatcher: FSWatcher | undefined
-    const fallbackWatchers = new Map<string, FSWatcher>()
+    let workspaceGeneration = 0
+    let fallbackGeneration = 0
+    const fallbackWatchers = new Map<string, { readonly watcher: FSWatcher; readonly generation: number }>()
     const retryTimers = new Set<ReturnType<typeof setTimeout>>()
     const retryDelayMs = Math.max(25, this.debounceMs)
 
@@ -302,17 +299,48 @@ export class FsArchModelStore implements ArchModelStore {
 
     const attachFallbackDir = (dir: string, retryOnFailure = false): void => {
       if (closed || fallbackWatchers.has(dir) || !existsSync(dir)) return
+      const generation = ++fallbackGeneration
       try {
-        const watcher = watch(dir, (_event, filename) => {
-          const name = filename === null || filename === undefined ? '' : String(filename)
-          if (dir === root || name === ARCH_DIR_NAME || isRelevantArchPath(filename)) {
-            scheduleEmit()
+        let watcher: FSWatcher | undefined
+        watcher = watch(dir, (event, filename) => {
+          const current = fallbackWatchers.get(dir)
+          if (
+            closed
+            || watcher === undefined
+            || current === undefined
+            || current.watcher !== watcher
+            || current.generation !== generation
+          ) {
+            return
           }
-          if (name === ARCH_DIR_NAME) attachDiscoveredArchDirs()
+          const normalized = filename === null || filename === undefined
+            ? null
+            : String(filename).replaceAll('\\', '/')
+
+          if (dir === root) {
+            if (normalized === null || normalized.split('/').includes(ARCH_DIR_NAME)) {
+              scheduleEmit()
+            }
+            if (normalized === ARCH_DIR_NAME || (normalized !== null && normalized.split('/').includes(ARCH_DIR_NAME))) {
+              attachDiscoveredArchDirs()
+            }
+            return
+          }
+
+          // Fallback watchers are attached per directory inside `.arch/`.
+          // Non-recursive fs.watch reports changes relative to the watched
+          // directory (e.g. `context.mmd`), not `.arch/context.mmd`; every
+          // event in the watched architecture subtree is relevant.
+          scheduleEmit()
+          if (event === 'rename') attachArchTree(dir)
         })
         watcher.on('error', () => {
           if (closed) return
-          if (fallbackWatchers.get(dir) === watcher) fallbackWatchers.delete(dir)
+          const current = fallbackWatchers.get(dir)
+          if (watcher === undefined || current === undefined || current.watcher !== watcher || current.generation !== generation) {
+            return
+          }
+          fallbackWatchers.delete(dir)
           try { watcher.close() } catch { /* ignore */ }
           // Isolate the failed watcher and rebuild it; the shared subscription
           // returned to the caller stays valid while the underlying watcher is
@@ -327,7 +355,7 @@ export class FsArchModelStore implements ArchModelStore {
             }
           })
         })
-        fallbackWatchers.set(dir, watcher)
+        fallbackWatchers.set(dir, { watcher, generation })
       } catch {
         // Directory disappeared mid-attach, or the platform refused the new
         // watcher. A rebuild retries once a transient refusal clears.
@@ -352,7 +380,7 @@ export class FsArchModelStore implements ArchModelStore {
           continue
         }
         for (const entry of entries) {
-          if (entry.isDirectory() && !entry.name.startsWith('.')) {
+          if (entry.isDirectory() && (!entry.name.startsWith('.') || entry.name === EVOLVE_DIR_NAME)) {
             pending.push(join(dir, entry.name))
           }
         }
@@ -387,15 +415,20 @@ export class FsArchModelStore implements ArchModelStore {
       if (closed || workspaceWatcher !== undefined || !existsSync(root)) return
       let rootTarget = root
       try { rootTarget = realpathSync(root) } catch { /* ignore */ }
+      const generation = ++workspaceGeneration
 
       try {
-        const watcher = watch(rootTarget, { recursive: true }, (_event, filename) => {
+        let watcher: FSWatcher | undefined
+        watcher = watch(rootTarget, { recursive: true }, (_event, filename) => {
+          if (closed || watcher === undefined || workspaceGeneration !== generation || workspaceWatcher !== watcher) return
           if (isRelevantArchPath(filename)) scheduleEmit()
         })
         workspaceWatcher = watcher
         watcher.on('error', () => {
           if (closed) return
-          if (workspaceWatcher === watcher) workspaceWatcher = undefined
+          if (watcher === undefined || workspaceGeneration !== generation || workspaceWatcher !== watcher) return
+          workspaceWatcher = undefined
+          workspaceGeneration += 1
           try { watcher.close() } catch { /* ignore */ }
           // Rebuild the recursive watcher while keeping the original `stop`
           // handle valid. If recursion is unavailable on the retry, the
@@ -426,8 +459,8 @@ export class FsArchModelStore implements ArchModelStore {
         try { workspaceWatcher.close() } catch { /* ignore */ }
         workspaceWatcher = undefined
       }
-      for (const watcher of fallbackWatchers.values()) {
-        try { watcher.close() } catch { /* ignore */ }
+      for (const entry of fallbackWatchers.values()) {
+        try { entry.watcher.close() } catch { /* ignore */ }
       }
       fallbackWatchers.clear()
     }

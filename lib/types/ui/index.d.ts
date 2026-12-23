@@ -8,8 +8,9 @@
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 export type { ArchModelLocaleKey } from './locales.ts';
-export type { ArchTree, Diagram, DiagramKind, TreeNode } from './types.ts';
-export type { AnnotationMutation, ArchModelWireClient } from './wire-client.ts';
+export type { ArchTree, Diagram, DiagramKind, LiveFramePayload, TreeNode } from './types.ts';
+export type { AnnotationMutation, ArchModelSubscription, ArchModelWireClient } from './wire-client.ts';
+export type { BoardClient } from './BoardClient.ts';
 export declare const ARCH_MODEL_KIND = "arch-model";
 export declare const ARCH_MODEL_TAB_ID = "dsh-harness-arch-model-bundle";
 export declare const name = "arch-model-ui";

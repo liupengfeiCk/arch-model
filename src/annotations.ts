@@ -14,44 +14,23 @@
  * @module dsh-harness-arch-model-bundle/annotations
  */
 
-export type ArchAnnotationKind = 'proposal' | 'impl' | 'question' | 'design' | 'commonality' | 'drift'
-export type ArchAnnotationStatus = 'open' | 'resolved'
+import type {
+  AddAnnotationInput,
+  ArchAnnotation,
+  ArchAnnotationKind,
+  ArchAnnotationReply,
+  ArchAnnotationStatus,
+  ReplyAnnotationInput,
+} from './dto/review.ts'
 
-export interface ArchAnnotationReply {
-  /** e.g. `human`, `ai:architect`, `ai:verifier`, `ai:implementer`. */
-  readonly author: string
-  readonly message: string
-  /** 1-based line number in the `.mmd` file. */
-  readonly line: number
-}
-
-export interface ArchAnnotation {
-  readonly id: string
-  /** e.g. `human`, `ai`, `ai:architect`, `ai:verifier`, `ai:implementer`. */
-  readonly author: string
-  readonly kind: ArchAnnotationKind
-  readonly status: ArchAnnotationStatus
-  /** Target Mermaid node/cluster/participant IDs, `#N` sequence steps, or `['diagram']`. */
-  readonly targets: readonly string[]
-  readonly message: string
-  /** Threaded follow-up replies (`%% @reply to=<id> ...`) in file order. */
-  readonly replies: readonly ArchAnnotationReply[]
-  /** 1-based line number in the `.mmd` file. */
-  readonly line: number
-}
-
-export interface AddAnnotationInput {
-  readonly author?: string | undefined
-  readonly kind: ArchAnnotationKind
-  readonly targets: readonly string[]
-  readonly message: string
-  readonly id?: string | undefined
-}
-
-export interface ReplyAnnotationInput {
-  readonly author?: string | undefined
-  readonly message: string
-}
+export type {
+  AddAnnotationInput,
+  ArchAnnotation,
+  ArchAnnotationKind,
+  ArchAnnotationReply,
+  ArchAnnotationStatus,
+  ReplyAnnotationInput,
+} from './dto/review.ts'
 
 const REVIEW_LINE_RE = /^\s*%%\s*@review\b(.*)$/i
 const REPLY_LINE_RE = /^\s*%%\s*@reply\b(.*)$/i
@@ -87,6 +66,15 @@ function normalizeKind(raw: string | undefined): ArchAnnotationKind {
     case 'reuse':
     case 'abstract':
       return 'commonality'
+    case 'accidental':
+    case 'bloat':
+    case 'overdesign':
+    case 'over-abstraction':
+    case 'shallow':
+    case 'wrapper':
+    case 'shuffling':
+    case 'complexity-shift':
+      return 'accidental'
     case 'question':
     case 'note':
     case 'ask':
@@ -293,7 +281,7 @@ export function parseAnnotations(mermaid: string): readonly ArchAnnotation[] {
     readonly targets: readonly string[]
     readonly message: string
     readonly replies: ArchAnnotationReply[]
-    readonly line: number
+    readonly line?: number
   }> = []
   const byId = new Map<string, (typeof annotations)[number]>()
 

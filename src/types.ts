@@ -4,10 +4,43 @@
  * @module dsh-harness-arch-model-bundle/types
  */
 
-import type { ArchAnnotation } from './annotations.ts'
-import type { ArchGitFileStatus, DiagramDiff } from './git-diff.ts'
+import type { DiagramKind } from './dto/view.ts'
 
 export const ARCH_DIR_NAME = '.arch'
+export const EVOLVE_DIR_NAME = '.evolve'
+
+export type {
+  AddAnnotationInput,
+  ArchAnnotation,
+  ArchAnnotationKind,
+  ArchAnnotationReply,
+  ArchAnnotationStatus,
+  ReplyAnnotationInput,
+  ReviewWriteOperation,
+  ReviewWritePayload,
+} from './dto/review.ts'
+export type {
+  ArchComplexityLedger,
+  ArchEdgeDecision,
+  ArchEdgeVerdict,
+  ArchEvolveStrategy,
+  ArchProposalApproveResult,
+  ArchProposalFileStatus,
+  ArchProposalStatus,
+  ArchProposalSummary,
+} from './dto/proposal.ts'
+export type {
+  ArchGitFileStatus,
+  ArchTree,
+  Diagram,
+  DiagramDiff,
+  DiagramDiffLine,
+  DiagramKind,
+  DiagramNodeDiff,
+  DiagramRemovedNode,
+  TreeNode,
+} from './dto/view.ts'
+export type { LiveFramePayload, LiveFrameType } from './dto/stream.ts'
 
 export type ArchLocationState = 'FOUND' | 'ABSENT' | 'AMBIGUOUS'
 
@@ -23,50 +56,6 @@ export interface ArchLocation {
   readonly archRoot: string | null
   /** Candidate `.arch/` roots found at the shallowest matching depth (used for diagnostics). */
   readonly candidates: readonly string[]
-}
-
-export type DiagramKind =
-  | 'OVERVIEW'
-  | 'DOMAIN'
-  | 'CLASS'
-  | 'DATA'
-  | 'FLOW'
-  | 'SEQUENCE'
-  | 'STATE'
-  | 'OTHER'
-
-export interface Diagram {
-  /** Path relative to `.arch/` using POSIX `/` separators (e.g. `context.mmd`, `memory/team-memory/flow.mmd`). */
-  readonly path: string
-  readonly kind: DiagramKind
-  readonly mermaid: string
-  readonly annotations: readonly ArchAnnotation[]
-  /** Present when the workspace is a Git repository and this diagram's body differs from `HEAD` (or is newly added). */
-  readonly diff?: DiagramDiff | undefined
-}
-
-export interface TreeNode {
-  readonly name: string
-  /** Path relative to `.arch/` using POSIX `/` separators. */
-  readonly path: string
-  readonly type: 'DIR' | 'DIAGRAM'
-  readonly kind?: DiagramKind
-  /** Count of `status=open` review annotations on this diagram (or recursively under this directory). */
-  readonly openAnnotations?: number
-  /** Git working-tree body status (`added` | `modified`) on leaf `.mmd` nodes. */
-  readonly gitStatus?: ArchGitFileStatus
-  /** Recursive count of changed (added/modified) `.mmd` files under a directory node. */
-  readonly changedCount?: number
-  readonly children: readonly TreeNode[]
-}
-
-export interface ArchTree {
-  readonly rootDir: string
-  readonly nodes: readonly TreeNode[]
-  /** True when `.arch/` lives inside a Git repository. */
-  readonly gitAvailable?: boolean
-  /** Total count of added/modified `.mmd` files in this tree. */
-  readonly changedCount?: number
 }
 
 export type ArchModelChangeReason = 'changed'
@@ -100,6 +89,14 @@ export class ArchAmbiguityError extends Error {
     super(message)
     this.name = 'ArchAmbiguityError'
     this.candidates = candidates
+  }
+}
+
+export class ArchNoWorkspaceError extends Error {
+  readonly code = 'ARCH_NO_WORKSPACE' as const
+  constructor(message = 'Unable to resolve workspace root for this session.') {
+    super(message)
+    this.name = 'ArchNoWorkspaceError'
   }
 }
 

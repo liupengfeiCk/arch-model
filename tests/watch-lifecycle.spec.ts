@@ -1,9 +1,9 @@
 /**
  * Watch lifecycle recovery spec (r3/r4).
  *
- * `FsArchModelStore.watch` shares one underlying filesystem watcher with every
- * subscriber of a workspace. A failed watcher must be closed and rebuilt while
- * the original disposer/subscription keeps delivering later changes.
+ * `WorkspaceStore` shares one `FsArchModelStore.watch` per workspace, and
+ * `FsArchModelStore.watch` must ignore stale events from a replaced watcher
+ * while rebuilding failed underlying watchers.
  */
 
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
@@ -17,8 +17,10 @@ type FakeWatcher = {
   listener: (event: string, filename: string | null) => void
   on: (event: string, handler: (...args: unknown[]) => void) => unknown
   emit: (event: string, ...args: unknown[]) => boolean
+  emitError: (error: Error) => void
   close: () => void
   closed: boolean
+  closeCalls: number
 }
 
 const state = vi.hoisted(() => ({
@@ -43,17 +45,26 @@ vi.mock('node:fs', async (importOriginal) => {
         ? optionsOrListener
         : maybeListener) as (event: string, filename: string | null) => void
       const emitter = new EventEmitter()
+      const errorHandlers: ((...args: unknown[]) => void)[] = []
       const watcher: FakeWatcher = {
         path,
         options: optionsOrListener,
         listener,
-        on: (event, handler) => emitter.on(event, handler),
+        on: (event, handler) => {
+          if (event === 'error') errorHandlers.push(handler)
+          return emitter.on(event, handler)
+        },
         emit: (event, ...args) => emitter.emit(event, ...args),
+        emitError: (error) => {
+          for (const handler of errorHandlers) handler(error)
+        },
         close: () => {
+          watcher.closeCalls += 1
           watcher.closed = true
           emitter.removeAllListeners()
         },
         closed: false,
+        closeCalls: 0,
       }
       state.watchers.push(watcher)
       return watcher as never
@@ -101,6 +112,14 @@ describe('FsArchModelStore watch lifecycle', () => {
       expect(first.closed).toBe(true)
       expect(rebuilt.path).toBe(first.path)
 
+      // A late change from the replaced watcher must be ignored.
+      first.listener('change', '.arch/context.mmd')
+      await new Promise(resolve => setTimeout(resolve, 50))
+      expect(hits).toBe(0)
+      // A late error from the replaced watcher must not close/rebuild again.
+      first.emitError(new Error('late watcher failure'))
+      expect(first.closeCalls).toBe(1)
+
       rebuilt.listener('change', '.arch/context.mmd')
       await waitFor(() => (hits >= 1 ? hits : undefined))
     } finally {
@@ -127,7 +146,16 @@ describe('FsArchModelStore watch lifecycle', () => {
       expect(firstArchWatcher!.closed).toBe(true)
       expect(rebuilt).not.toBe(firstArchWatcher)
 
-      rebuilt!.listener('change', '.arch/context.mmd')
+      // A late change from the replaced fallback watcher must be ignored.
+      firstArchWatcher!.listener('change', '.arch/context.mmd')
+      await new Promise(resolve => setTimeout(resolve, 50))
+      expect(hits).toBe(0)
+      // A late error from the replaced fallback watcher must not close/rebuild again.
+      firstArchWatcher!.emitError(new Error('late fallback watcher failure'))
+      expect(firstArchWatcher!.closeCalls).toBe(1)
+
+      // Non-recursive fs.watch reports paths relative to the watched directory.
+      rebuilt!.listener('change', 'context.mmd')
       await waitFor(() => (hits >= 1 ? hits : undefined))
     } finally {
       stop()

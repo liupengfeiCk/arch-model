@@ -1,4 +1,5 @@
 .root {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -133,6 +134,7 @@
 }
 
 .body {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -414,8 +416,16 @@
   display: block;
 }
 
-.svgWrap svg a[data-arch-clickable],
-.svgWrap svg [data-arch-target] {
+/* Keep Mermaid subgraph frames crisp and translucent instead of heavy opaque grey slabs */
+.svgWrap svg :global(g.cluster) > rect {
+  fill: rgba(148, 163, 184, 0.06) !important;
+  stroke: rgba(148, 163, 184, 0.34) !important;
+  stroke-dasharray: 4 3;
+  rx: 10px;
+  ry: 10px;
+}
+
+.svgWrap svg a[data-arch-clickable] {
   cursor: pointer;
 }
 
@@ -423,10 +433,7 @@
 .svgWrap svg a[data-arch-clickable="true"] rect,
 .svgWrap svg a[data-arch-clickable="true"] polygon,
 .svgWrap svg a[data-arch-clickable="true"] path.basic,
-.svgWrap svg a[data-arch-clickable="true"] .label-container,
-.svgWrap svg g[data-arch-target] rect,
-.svgWrap svg g[data-arch-target] polygon,
-.svgWrap svg g[data-arch-target] .label-container {
+.svgWrap svg a[data-arch-clickable="true"] .label-container {
   stroke: #3b82f6 !important;
   stroke-width: 1.8px !important;
   transition: filter 0.14s ease, stroke 0.14s ease;
@@ -435,26 +442,10 @@
 .svgWrap svg a[data-arch-clickable="true"]:hover rect,
 .svgWrap svg a[data-arch-clickable="true"]:hover polygon,
 .svgWrap svg a[data-arch-clickable="true"]:hover path.basic,
-.svgWrap svg a[data-arch-clickable="true"]:hover .label-container,
-.svgWrap svg g[data-arch-target]:hover rect,
-.svgWrap svg g[data-arch-target]:hover polygon,
-.svgWrap svg g[data-arch-target]:hover .label-container {
+.svgWrap svg a[data-arch-clickable="true"]:hover .label-container {
   stroke: #60a5fa !important;
   stroke-width: 2.3px !important;
   filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.7));
-}
-
-.svgWrap svg text[data-arch-target],
-.svgWrap svg tspan[data-arch-target] {
-  fill: #60a5fa !important;
-  text-decoration: underline;
-  text-decoration-style: dashed;
-  text-underline-offset: 3px;
-}
-
-.svgWrap svg text[data-arch-target]:hover,
-.svgWrap svg tspan[data-arch-target]:hover {
-  fill: #93c5fd !important;
 }
 
 .navNotice {
@@ -1238,6 +1229,11 @@
   color: #a855f7;
 }
 
+.annKindAccidental {
+  background: rgba(236, 72, 153, 0.16);
+  color: #ec4899;
+}
+
 .annKindDesign {
   background: rgba(245, 158, 11, 0.16);
   color: #d97706;
@@ -1246,4 +1242,528 @@
 .annKindQuestion {
   background: rgba(59, 130, 246, 0.16);
   color: #3b82f6;
+}
+
+/* ==================== Interactive Architecture Evolution Board ==================== */
+
+.btnEvolve {
+  border-color: rgba(139, 92, 246, 0.45);
+  color: #8b5cf6;
+  font-weight: 600;
+}
+
+.btnEvolve:hover:not(:disabled),
+.btnEvolveActive {
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(139, 92, 246, 0.65);
+  color: #7c3aed;
+}
+
+.evolveDrawer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.35);
+  background: rgba(139, 92, 246, 0.06);
+  flex-shrink: 0;
+}
+
+.evolveDrawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.evolveDrawerTitle {
+  font-size: 12px;
+  font-weight: 700;
+  color: #8b5cf6;
+}
+
+.evolveFieldRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.evolveFieldLabel {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.evolveScopeChips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.evolveScopeChip {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.28));
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  cursor: pointer;
+}
+
+.evolveScopeChipActive {
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(139, 92, 246, 0.55);
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+.evolveLeverPills {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.evolveLeverPill {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.25));
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.evolveLeverPillActive {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #059669;
+  font-weight: 600;
+}
+
+.evolveHintBadge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.14);
+  color: #db2777;
+  font-weight: 600;
+}
+
+.lensBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.28);
+  background: linear-gradient(90deg, rgba(139, 92, 246, 0.08), rgba(6, 182, 212, 0.06));
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.lensTabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.lensTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.28));
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.lensTab:hover {
+  background: rgba(128, 128, 128, 0.1);
+}
+
+.lensTabActiveCurrent {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(59, 130, 246, 0.55);
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.lensTabActiveProposal {
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgba(139, 92, 246, 0.65);
+  color: #7c3aed;
+  font-weight: 700;
+}
+
+.lensApprovedBadge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.22);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+.lensActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btnAdopt {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #059669;
+  font-weight: 600;
+}
+
+.btnAdopt:hover:not(:disabled) {
+  background: rgba(16, 185, 129, 0.26);
+}
+
+.confirmGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  font-size: 11px;
+}
+
+.decisionStrip {
+  position: relative;
+  border-bottom: 1px solid var(--border-color, rgba(128, 128, 128, 0.22));
+  background: rgba(128, 128, 128, 0.04);
+  flex-shrink: 0;
+}
+
+.decisionSummaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 12px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.decisionSummaryRow:hover {
+  background: rgba(128, 128, 128, 0.07);
+}
+
+.decisionSummaryLeft {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.strategyBadge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(6, 182, 212, 0.16);
+  color: #0891b2;
+  flex-shrink: 0;
+}
+
+.decisionSummaryText {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.9;
+}
+
+.decisionMetrics {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.metricPillAccidental {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.14);
+  color: #db2777;
+}
+
+.metricPillCore {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.14);
+  color: #2563eb;
+}
+
+.metricPillEdge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+
+.decisionBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 12px 10px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.ledgerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.ledgerCol {
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.2));
+  background: var(--bg-primary, rgba(128, 128, 128, 0.04));
+}
+
+.ledgerColTitle {
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  opacity: 0.85;
+}
+
+.ledgerList {
+  margin: 0;
+  padding-left: 15px;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.ledgerZeroTax {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #059669;
+}
+
+.edgeSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.edgeSectionTitle {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.82;
+}
+
+.edgeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.2));
+  background: var(--bg-primary, rgba(128, 128, 128, 0.03));
+  flex-wrap: wrap;
+}
+
+.edgeInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.edgeRuleLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.edgeCostLine {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+.verdictGroup {
+  display: inline-flex;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.25));
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.verdictBtn {
+  height: 22px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.verdictBtn + .verdictBtn {
+  border-left: 1px solid var(--border-color, rgba(128, 128, 128, 0.22));
+}
+
+.verdictKeep {
+  background: rgba(59, 130, 246, 0.18);
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.verdictCut {
+  background: rgba(236, 72, 153, 0.18);
+  color: #db2777;
+  font-weight: 700;
+}
+
+.verdictDiscuss {
+  background: rgba(245, 158, 11, 0.2);
+  color: #d97706;
+  font-weight: 700;
+}
+
+.decisionFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.treeRowDeleted {
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+
+.proposalBadgeDeleted {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(236, 72, 153, 0.16);
+  color: #db2777;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.proposalBadgeModified {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(139, 92, 246, 0.22);
+  color: #a78bfa;
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  flex-shrink: 0;
+}
+
+.proposalBadgeAdded {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  flex-shrink: 0;
+}
+
+.proposalBadgeDir {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.18);
+  color: #a78bfa;
+  flex-shrink: 0;
+}
+
+.deletedBanner {
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(236, 72, 153, 0.11);
+  border-bottom: 1px solid rgba(236, 72, 153, 0.35);
+  color: #db2777;
+  flex-shrink: 0;
+}
+
+.unchangedBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  background: rgba(148, 163, 184, 0.08);
+  border-bottom: 1px solid var(--border-color, rgba(128, 128, 128, 0.2));
+  color: var(--text-secondary, rgba(148, 163, 184, 0.92));
+  flex-shrink: 0;
+}
+
+.evaporatedInlineRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-bottom: 1px solid rgba(236, 72, 153, 0.22);
+  background: rgba(236, 72, 153, 0.07);
+  overflow-x: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 11px;
+}
+
+.evaporatedInlineTag {
+  font-weight: 700;
+  color: #ec4899;
+  flex-shrink: 0;
+}
+
+.evaporatedInlineChip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.14);
+  color: #f472b6;
+  flex-shrink: 0;
 }

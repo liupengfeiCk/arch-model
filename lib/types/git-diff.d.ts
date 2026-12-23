@@ -12,32 +12,8 @@
  * Zero external dependencies; degrades silently when the workspace is not a Git repository.
  * @module dsh-harness-arch-model-bundle/git-diff
  */
-export type ArchGitFileStatus = 'added' | 'modified';
-export interface DiagramNodeDiff {
-    readonly id: string;
-    readonly status: 'added' | 'modified';
-    readonly beforeLabel?: string | undefined;
-    readonly afterLabel?: string | undefined;
-}
-export interface DiagramRemovedNode {
-    readonly id: string;
-    readonly label: string;
-}
-export interface DiagramDiffLine {
-    readonly type: 'context' | 'add' | 'del';
-    readonly text: string;
-    readonly oldLine?: number | undefined;
-    readonly newLine?: number | undefined;
-}
-export interface DiagramDiff {
-    readonly fileStatus: 'added' | 'modified' | 'unchanged';
-    readonly baseRef: string;
-    readonly nodes: readonly DiagramNodeDiff[];
-    readonly removedNodes: readonly DiagramRemovedNode[];
-    readonly lines: readonly DiagramDiffLine[];
-    readonly addedLines: number;
-    readonly removedLines: number;
-}
+import type { ArchGitFileStatus, DiagramDiff, DiagramDiffLine } from './dto/view.ts';
+export type { ArchGitFileStatus, DiagramDiff, DiagramDiffLine, DiagramNodeDiff, DiagramRemovedNode, } from './dto/view.ts';
 export interface ArchGitContext {
     readonly available: boolean;
     readonly repoRoot: string | null;
@@ -70,5 +46,4 @@ export declare function computeLineDiff(baseText: string, currentText: string): 
  * and `currentMermaid`, ignoring `%% @review` / `%% @reply` comments.
  */
 export declare function computeDiagramDiff(baseMermaid: string | null, currentMermaid: string, baseRef?: string): DiagramDiff;
-export {};
 //# sourceMappingURL=git-diff.d.ts.map

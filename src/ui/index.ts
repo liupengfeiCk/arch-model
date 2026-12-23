@@ -19,12 +19,13 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { ArchHeaderAction, type ArchHeaderActionInjected } from './ArchHeaderAction.tsx'
 import { GuideArtworkArch } from './ArchIcon.tsx'
 import { ArchWebView, type ArchWebViewInjected } from './ArchWebView.tsx'
+import { BoardClient } from './BoardClient.ts'
 import { en, zh } from './locales.ts'
-import { createArchModelWireClient } from './wire-client.ts'
 
 export type { ArchModelLocaleKey } from './locales.ts'
-export type { ArchTree, Diagram, DiagramKind, TreeNode } from './types.ts'
-export type { AnnotationMutation, ArchModelWireClient } from './wire-client.ts'
+export type { ArchTree, Diagram, DiagramKind, LiveFramePayload, TreeNode } from './types.ts'
+export type { AnnotationMutation, ArchModelSubscription, ArchModelWireClient } from './wire-client.ts'
+export type { BoardClient } from './BoardClient.ts'
 
 export const ARCH_MODEL_KIND = 'arch-model'
 export const ARCH_MODEL_TAB_ID = 'dsh-harness-arch-model-bundle'
@@ -36,7 +37,7 @@ export const inject = ['slots', 'locale', 'sidebarRightTabs', 'sidebarRight', 'c
 export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   const rpc = (ctx.get('connection') as ConnectionHandle).rpc
-  const wire = createArchModelWireClient(rpc)
+  const wire = new BoardClient(rpc)
 
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'arch-model-ui: locales')
 
@@ -57,7 +58,37 @@ export function apply(ctx: ClientContext): void {
     'arch-model-ui: tab definition',
   )
 
-  const webViewFace: ArchWebViewInjected = { wire }
+  const sendToSession = async (sessionId: string, prompt: string, submit = true): Promise<boolean> => {
+    const sessions = ctx.get('sessions')
+    const conversation = ctx.get('conversation')
+    if (sessions !== undefined && conversation !== undefined) {
+      const actx = sessions.scope(sessionId as SessionId)
+      if (actx !== undefined) {
+        try {
+          const input = conversation.input.for(actx)
+          input.setDraft(prompt)
+          if (submit) {
+            input.submit('queue', 'click')
+          } else {
+            input.focus()
+          }
+          return true
+        } catch {
+          try {
+            if (submit) {
+              await actx.conversation.send(prompt)
+              return true
+            }
+          } catch {
+            // Fall through to clipboard fallback in ArchWebView.
+          }
+        }
+      }
+    }
+    return false
+  }
+
+  const webViewFace: ArchWebViewInjected = { wire, sendToSession }
   ctx.effect(
     () => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
       {

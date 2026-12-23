@@ -1,7 +1,7 @@
 /**
- * Built-in `arch-modeling` skill provider (`ArchModelingGuide`).
- * Registers the packaged `SKILL.md` with DSH's skill registry using the same
- * bundled provider contract as `@deepseek-ai/dsh-skill-office`.
+ * Built-in architecture skill provider (`ArchModelingGuide`).
+ * Registers packaged skills (`arch-modeling` and `arch-evolve`) with DSH's skill
+ * registry using the same bundled provider contract as `@deepseek-ai/dsh-skill-office`.
  * @module dsh-harness-arch-model-bundle/guide
  */
 
@@ -13,11 +13,13 @@ import type { Context } from '@deepseek-ai/cordis'
 import { BUNDLED_SKILL_RANK, type SkillCandidate } from '@deepseek-ai/dsh-skill'
 import yaml from 'js-yaml'
 
-const SKILL_NAME = 'arch-modeling'
+const SKILL_NAMES = ['arch-modeling', 'arch-evolve'] as const
+type BundledSkillName = (typeof SKILL_NAMES)[number]
+
 const PROVIDER_NAME = 'dsh-harness-arch-model'
 
 export interface ArchGuideConfig {
-  /** Optional override directory containing `arch-modeling/SKILL.md`. */
+  /** Optional override directory containing `<skill-name>/SKILL.md`. */
   readonly skillRoot?: string
 }
 
@@ -48,6 +50,10 @@ function persistentReadFailure(error: unknown): boolean {
   return code === 'ENOENT' || code === 'ENOTDIR'
 }
 
+function isBundledSkillName(name: string): name is BundledSkillName {
+  return (SKILL_NAMES as readonly string[]).includes(name)
+}
+
 function resolveDefaultSkillRoot(): string {
   const candidates = [
     // Bundled runtime (`lib/types/guide.js` -> `../../data/skills`)
@@ -56,7 +62,7 @@ function resolveDefaultSkillRoot(): string {
     fileURLToPath(new URL('../data/skills/', import.meta.url)),
   ]
   for (const dir of candidates) {
-    if (existsSync(join(dir, SKILL_NAME, 'SKILL.md'))) return dir
+    if (existsSync(join(dir, SKILL_NAMES[0], 'SKILL.md'))) return dir
   }
   return candidates[0]!
 }
@@ -72,60 +78,64 @@ export function apply(ctx: Context, config?: ArchGuideConfig): void {
 
   const reportedFailures = new Map<string, string>()
 
-  function failed(error: unknown, persistent: boolean): SkillRead {
+  function failed(skillName: string, error: unknown, persistent: boolean): SkillRead {
     const failure = String(error)
-    if (reportedFailures.get(SKILL_NAME) !== failure) {
-      reportedFailures.set(SKILL_NAME, failure)
-      ctx.logger.warn(`arch-model-guide: skill "${SKILL_NAME}" is unavailable: ${failure}`)
+    if (reportedFailures.get(skillName) !== failure) {
+      reportedFailures.set(skillName, failure)
+      ctx.logger.warn(`arch-model-guide: skill "${skillName}" is unavailable: ${failure}`)
     }
     return { kind: 'failed', error, persistent }
   }
 
-  async function readSkill(signal: AbortSignal | undefined): Promise<SkillRead> {
-    const path = join(skillRoot, SKILL_NAME, 'SKILL.md')
+  async function readSkill(skillName: BundledSkillName, signal: AbortSignal | undefined): Promise<SkillRead> {
+    const path = join(skillRoot, skillName, 'SKILL.md')
     let raw: string
     try {
       raw = await readFile(path, { encoding: 'utf8', signal })
     } catch (error) {
       if (signal?.aborted === true) throw error
-      return failed(error, persistentReadFailure(error))
+      return failed(skillName, error, persistentReadFailure(error))
     }
     try {
       const parsed = parseSkill(raw, path)
-      reportedFailures.delete(SKILL_NAME)
+      reportedFailures.delete(skillName)
       return { kind: 'loaded', ...parsed }
     } catch (error) {
-      return failed(error, true)
+      return failed(skillName, error, true)
     }
   }
 
   const dispose = ctx.skills.registerProvider(control => ({
     name: PROVIDER_NAME,
     async list(options) {
-      const read = await readSkill(options.signal)
       const candidates: SkillCandidate[] = []
-      if (read.kind === 'loaded') {
-        const directory = join(skillRoot, SKILL_NAME)
-        candidates.push({
-          name: SKILL_NAME,
-          description: read.description,
-          invocation: { modelInvocable: true, userInvocable: true },
-          provider: PROVIDER_NAME,
-          source: 'bundled',
-          rank: BUNDLED_SKILL_RANK,
-          resourceBase: { kind: 'directory', path: directory.split(sep).join('/') },
-          locator: join(directory, 'SKILL.md'),
-        })
+      let complete = true
+
+      for (const skillName of SKILL_NAMES) {
+        const read = await readSkill(skillName, options.signal)
+        if (read.kind === 'loaded') {
+          const directory = join(skillRoot, skillName)
+          candidates.push({
+            name: skillName,
+            description: read.description,
+            invocation: { modelInvocable: true, userInvocable: true },
+            provider: PROVIDER_NAME,
+            source: 'bundled',
+            rank: BUNDLED_SKILL_RANK,
+            resourceBase: { kind: 'directory', path: directory.split(sep).join('/') },
+            locator: join(directory, 'SKILL.md'),
+          })
+        } else if (!read.persistent) {
+          complete = false
+        }
       }
-      return {
-        candidates,
-        complete: read.kind === 'loaded' || read.persistent,
-      }
+
+      return { candidates, complete }
     },
     async get(candidate, options) {
-      if (candidate.name !== SKILL_NAME) return undefined
+      if (!isBundledSkillName(candidate.name)) return undefined
       const { rank: _rank, locator: _locator, ...summary } = candidate
-      const read = await readSkill(options.signal)
+      const read = await readSkill(candidate.name, options.signal)
       if (read.kind === 'failed') {
         if (!read.persistent) throw read.error
         control.invalidate()

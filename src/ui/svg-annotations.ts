@@ -29,6 +29,8 @@ export function kindPalette(kind: ArchAnnotationKind): AnnotationPalette {
       return { stroke: '#ef4444', fill: 'rgba(239, 68, 68, 0.11)', badgeBg: '#dc2626' }
     case 'commonality':
       return { stroke: '#a855f7', fill: 'rgba(168, 85, 247, 0.11)', badgeBg: '#9333ea' }
+    case 'accidental':
+      return { stroke: '#ec4899', fill: 'rgba(236, 72, 153, 0.12)', badgeBg: '#db2777' }
     case 'question':
       return { stroke: '#3b82f6', fill: 'rgba(59, 130, 246, 0.11)', badgeBg: '#2563eb' }
     case 'design':
@@ -365,7 +367,7 @@ export function renderSvgAnnotationOverlays(
   if (prev !== null) prev.remove()
 
   const clickableNodes = Array.from(svgEl.querySelectorAll<Element>(
-    'a[data-arch-clickable="true"], g[data-arch-target]',
+    'a[data-arch-clickable="true"]',
   ))
   const messageLines = Array.from(svgEl.querySelectorAll<Element>(
     'line.messageLine0, line.messageLine1, path.messageLine0, path.messageLine1',

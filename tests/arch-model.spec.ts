@@ -10,22 +10,30 @@ import {
   ArchModelService,
   ArchNotFoundError,
   ArchPathError,
-  FsArchLocator,
-  FsArchModelStore,
+  inferDiagramKind,
+  WorkspaceStore,
+  type ArchLocation,
+} from '../src/index.ts'
+import {
   appendAnnotationToMermaid,
   appendReplyToMermaid,
   clearResolvedAnnotationsFromMermaid,
-  computeDiagramDiff,
   countOpenAnnotations,
   deleteAnnotationFromMermaid,
-  inferDiagramKind,
   parseAnnotations,
   setAnnotationStatusInMermaid,
-} from '../src/index.ts'
+} from '../src/annotations.ts'
+import { computeDiagramDiff } from '../src/git-diff.ts'
+import {
+  FsArchLocator,
+  FsArchModelStore,
+  type ArchLocator,
+  type ArchModelStore,
+} from '../src/store.ts'
 import { apply as applyGuide } from '../src/guide.ts'
 import { dispatchArchModelRpc, handleArchModelEventsRequest, handleMermaidAssetRequest } from '../src/wire/index.ts'
 import { createArchModelWireClient } from '../src/ui/wire-client.ts'
-import { ancestorDirs, findImplicitDiagramTarget, resolveDiagramLink } from '../src/ui/nav-links.ts'
+import { ancestorDirs, resolveDiagramLink } from '../src/ui/nav-links.ts'
 import { expandTargetTokens, extractNodeIdFromDomId } from '../src/ui/svg-annotations.ts'
 import type { ArchTree, Diagram } from '../src/ui/types.ts'
 
@@ -83,21 +91,59 @@ describe('dsh-harness-arch-model-bundle', () => {
       expect(await store.read(root, '.arch/sub/domain.mmd')).toContain('class A')
     })
 
-    it('rejects path traversal, absolute paths, non-.mmd files, and escaping symlinks', async () => {
-      await mkdir(join(workspace, '.arch'), { recursive: true })
+    it('rejects path traversal, absolute paths, non-.mmd files, and skips every symbolic link', async () => {
+      await mkdir(join(workspace, '.arch', 'sub'), { recursive: true })
+      const realDiagram = join(workspace, '.arch', 'sub', 'real.mmd')
+      await writeFile(realDiagram, 'flowchart TD\n  Real --> Diagram\n')
       const secretPath = join(workspace, 'secret.mmd')
       await writeFile(secretPath, 'flowchart TD\n  Secret --> Out\n')
       await symlink(secretPath, join(workspace, '.arch', 'escape.mmd'))
+      await symlink(realDiagram, join(workspace, '.arch', 'inside.mmd'))
+      await symlink(join(workspace, '.arch', 'sub'), join(workspace, '.arch', 'linked-dir'))
 
       const store = new FsArchModelStore()
       const root = join(workspace, '.arch')
       await expect(store.read(root, '../secret.mmd')).rejects.toBeInstanceOf(ArchPathError)
       await expect(store.read(root, '/etc/passwd')).rejects.toBeInstanceOf(ArchPathError)
       await expect(store.read(root, 'readme.md')).rejects.toBeInstanceOf(ArchPathError)
-      await expect(store.read(root, 'escape.mmd')).rejects.toBeInstanceOf(ArchPathError)
+      await expect(store.read(root, 'escape.mmd')).rejects.toBeInstanceOf(ArchNotFoundError)
+      await expect(store.read(root, 'inside.mmd')).rejects.toBeInstanceOf(ArchNotFoundError)
+      await expect(store.read(root, 'linked-dir/real.mmd')).rejects.toBeInstanceOf(ArchNotFoundError)
       await expect(store.read(root, 'missing.mmd')).rejects.toBeInstanceOf(ArchNotFoundError)
-      // Escaping symlink is also excluded from listFiles.
-      expect(await store.listFiles(root)).toEqual([])
+      await expect(store.writeExisting(root, 'inside.mmd', 'flowchart TD\n  Overwrite\n'))
+        .rejects.toBeInstanceOf(ArchNotFoundError)
+      expect(await store.read(root, 'sub/real.mmd')).toContain('Real --> Diagram')
+      // Every symlink is excluded from listFiles, including in-root links and linked directories.
+      expect(await store.listFiles(root)).toEqual(['sub/real.mmd'])
+    })
+
+    it('skips a symbolic-link modeling root for discovery, enumeration, reads and queries', async () => {
+      const outsideRoot = await mkdtemp(join(tmpdir(), 'dsh-arch-root-link-'))
+      try {
+        await writeFile(join(outsideRoot, 'context.mmd'), 'flowchart TD\n  Outside --> Secret\n')
+        await symlink(outsideRoot, join(workspace, '.arch'), 'dir')
+
+        const store = new FsArchModelStore()
+        const root = join(workspace, '.arch')
+        expect(await store.listFiles(root)).toEqual([])
+        await expect(store.read(root, 'context.mmd')).rejects.toBeInstanceOf(ArchNotFoundError)
+        await expect(store.writeExisting(root, 'context.mmd', 'flowchart TD\n  Edited --> Out\n'))
+          .rejects.toBeInstanceOf(ArchNotFoundError)
+
+        const locator = new FsArchLocator()
+        expect(await locator.locate(workspace)).toEqual({
+          state: 'ABSENT',
+          archRoot: root,
+          candidates: [],
+        })
+
+        const service = new ArchModelService(ctx)
+        expect((await service.getTree({ workspaceRoot: workspace })).nodes).toEqual([])
+        await expect(service.readDiagram({ workspaceRoot: workspace }, 'context.mmd'))
+          .rejects.toBeInstanceOf(ArchNotFoundError)
+      } finally {
+        await rm(outsideRoot, { recursive: true, force: true })
+      }
     })
 
     it('emits watch notifications when .arch/ is created or diagrams change', async () => {
@@ -214,6 +260,82 @@ describe('dsh-harness-arch-model-bundle', () => {
     })
   })
 
+  describe('WorkspaceStore deep module', () => {
+    it('validates path syntax before root lookup and resolves tree roots', async () => {
+      const workspaceStore = new WorkspaceStore(ctx)
+      await expect(workspaceStore.resolveExistingDiagram(workspace, '../escape.mmd'))
+        .rejects.toBeInstanceOf(ArchPathError)
+      await expect(workspaceStore.resolveExistingDiagram(workspace, 'context.mmd'))
+        .rejects.toBeInstanceOf(ArchNotFoundError)
+      expect(await workspaceStore.resolveTreeRoot(workspace)).toEqual({
+        rootDir: join(workspace, '.arch'),
+        location: { state: 'ABSENT', archRoot: join(workspace, '.arch'), candidates: [] },
+      })
+
+      await mkdir(join(workspace, 'app', '.arch'), { recursive: true })
+      expect(await workspaceStore.resolveTreeRoot(workspace)).toEqual({
+        rootDir: join(workspace, 'app', '.arch'),
+        location: {
+          state: 'FOUND',
+          archRoot: join(workspace, 'app', '.arch'),
+          candidates: [join(workspace, 'app', '.arch')],
+        },
+      })
+    })
+
+    it('shares one watcher, isolates listener failures, and releases it on the last unsubscribe', async () => {
+      let watchCalls = 0
+      let stopCalls = 0
+      let trigger: (() => void) | undefined
+      const rootDir = join(workspace, '.arch')
+      const fakeModelStore: ArchModelStore = {
+        listFiles: async () => [],
+        read: async () => '',
+        writeExisting: async () => {},
+        watch: (_workspaceRoot, onChange) => {
+          watchCalls += 1
+          trigger = onChange
+          return () => { stopCalls += 1 }
+        },
+      }
+      const fakeLocator: ArchLocator = {
+        locate: async (): Promise<ArchLocation> => ({
+          state: 'FOUND',
+          archRoot: rootDir,
+          candidates: [rootDir],
+        }),
+      }
+      const workspaceStore = new WorkspaceStore(ctx, {
+        storeFactory: () => fakeModelStore,
+        locatorFactory: () => fakeLocator,
+      })
+
+      expect(await workspaceStore.resolveWorkspaceRoot({ workspaceRoot: workspace })).toBe(workspace)
+      expect(await workspaceStore.resolveWorkspaceRoot({})).toBeUndefined()
+
+      const events: string[] = []
+      const stopA = workspaceStore.watch(workspace, (event) => { events.push(event.rootDir) })
+      const stopB = workspaceStore.watch(workspace, () => { throw new Error('listener failure') })
+      expect(watchCalls).toBe(1)
+
+      expect(trigger).toBeDefined()
+      trigger!()
+      await waitFor(() => events.length > 0 ? true : undefined)
+      expect(events).toEqual([rootDir])
+
+      stopA()
+      expect(stopCalls).toBe(0)
+      stopB()
+      expect(stopCalls).toBe(1)
+
+      const stopC = workspaceStore.watch(workspace, () => {})
+      expect(watchCalls).toBe(2)
+      stopC()
+      expect(stopCalls).toBe(2)
+      workspaceStore.dispose()
+    })
+  })
+
   describe('ArchModelingGuide (bundled skill)', () => {
     it('registers and serves the packaged arch-modeling SKILL.md', async () => {
       let provider: SkillProvider | undefined
@@ -233,16 +355,26 @@ describe('dsh-harness-arch-model-bundle', () => {
 
       const listed = await provider!.list({})
       expect(listed.complete).toBe(true)
-      expect(listed.candidates).toHaveLength(1)
-      const candidate: SkillCandidate = listed.candidates[0]!
-      expect(candidate.name).toBe('arch-modeling')
-      expect(candidate.source).toBe('bundled')
-      expect(candidate.description).toContain('.arch/')
+      expect(listed.candidates).toHaveLength(2)
 
-      const loaded = await provider!.get(candidate, {})
-      expect(loaded).toBeDefined()
-      expect(loaded!.content).toContain('# Guided Architecture Modeling')
-      expect(loaded!.content).toContain('目录即结构')
+      const modeling = listed.candidates.find(c => c.name === 'arch-modeling')
+      const evolve = listed.candidates.find(c => c.name === 'arch-evolve')
+      expect(modeling).toBeDefined()
+      expect(evolve).toBeDefined()
+      expect(modeling!.source).toBe('bundled')
+      expect(modeling!.description).toContain('.arch/')
+      expect(evolve!.source).toBe('bundled')
+      expect(evolve!.description).toContain('.arch/.evolve/')
+
+      const loadedModeling = await provider!.get(modeling!, {})
+      expect(loadedModeling).toBeDefined()
+      expect(loadedModeling!.content).toContain('# Guided Architecture Modeling')
+      expect(loadedModeling!.content).toContain('kind=accidental')
+
+      const loadedEvolve = await provider!.get(evolve!, {})
+      expect(loadedEvolve).toBeDefined()
+      expect(loadedEvolve!.content).toContain('# First-Principles Architecture Evolution')
+      expect(loadedEvolve!.content).toContain('.arch/.evolve/')
     })
   })
 
@@ -617,11 +749,13 @@ describe('dsh-harness-arch-model-bundle', () => {
       ],
     }
 
-    it('resolves relative, root-relative, suffix-less, directory, external, and missing links', () => {
+    it('resolves explicit relative/root/directory native clicks without suffix or multi-candidate guessing', () => {
       expect(resolveDiagramLink('./impl/seq-cleanup-protocol.mmd', 'agent-team/flow.mmd', sampleTree))
         .toEqual({ kind: 'diagram', path: 'agent-team/impl/seq-cleanup-protocol.mmd' })
-      expect(resolveDiagramLink('impl/state-cleanup', 'agent-team/flow.mmd', sampleTree))
+      expect(resolveDiagramLink('./impl/state-cleanup.mmd', 'agent-team/flow.mmd', sampleTree))
         .toEqual({ kind: 'diagram', path: 'agent-team/impl/state-cleanup.mmd' })
+      expect(resolveDiagramLink('agent-team/context.mmd', 'agent-team/flow.mmd', sampleTree))
+        .toEqual({ kind: 'diagram', path: 'agent-team/context.mmd' })
       expect(resolveDiagramLink('../memory/flow-injection.mmd', 'agent-team/flow.mmd', sampleTree))
         .toEqual({ kind: 'diagram', path: 'memory/flow-injection.mmd' })
       expect(resolveDiagramLink('/agent-team/', 'context.mmd', sampleTree))
@@ -632,6 +766,13 @@ describe('dsh-harness-arch-model-bundle', () => {
         .toEqual({ kind: 'external', url: 'https://mermaid.js.org' })
       expect(resolveDiagramLink('./impl/does-not-exist.mmd', 'agent-team/flow.mmd', sampleTree))
         .toEqual({ kind: 'missing', rawHref: './impl/does-not-exist.mmd' })
+      // e4: no suffix completion, no current-dir-then-root multi-candidate fallback.
+      expect(resolveDiagramLink('./impl/state-cleanup', 'agent-team/flow.mmd', sampleTree))
+        .toEqual({ kind: 'missing', rawHref: './impl/state-cleanup' })
+      expect(resolveDiagramLink('impl/state-cleanup', 'agent-team/flow.mmd', sampleTree))
+        .toEqual({ kind: 'missing', rawHref: 'impl/state-cleanup' })
+      expect(resolveDiagramLink('./flow-team-delegation.mmd', 'agent-team/flow.mmd', sampleTree))
+        .toEqual({ kind: 'missing', rawHref: './flow-team-delegation.mmd' })
     })
 
     it('computes ancestor directories for auto-expanding collapsed impl/ trees', () => {
@@ -640,20 +781,6 @@ describe('dsh-harness-arch-model-bundle', () => {
       expect(ancestorDirs('agent-team/impl/seq-cleanup-protocol.mmd')).toEqual(['agent-team', 'agent-team/impl'])
     })
 
-    it('detects unambiguous implicit diagram references without false positives or self-links', () => {
-      expect(findImplicitDiagramTarget('异步清理（见 impl/seq-cleanup-protocol）', 'agent-team/flow.mmd', sampleTree))
-        .toBe('agent-team/impl/seq-cleanup-protocol.mmd')
-      expect(findImplicitDiagramTarget('跨项目记忆域 见 memory/', 'context.mmd', sampleTree))
-        .toBe('memory/domain.mmd')
-      expect(findImplicitDiagramTarget('见 flow-team-delegation', 'agent-team/context.mmd', sampleTree))
-        .toBe('flow-team-delegation.mmd')
-      // Does not link to itself.
-      expect(findImplicitDiagramTarget('见 impl/seq-cleanup-protocol', 'agent-team/impl/seq-cleanup-protocol.mmd', sampleTree))
-        .toBeNull()
-      // Does not false-match ordinary labels.
-      expect(findImplicitDiagramTarget('用户点击开除按钮后发起两步确认', 'agent-team/flow.mmd', sampleTree))
-        .toBeNull()
-    })
   })
 
   describe('Inline review annotations (%% @review)', () => {
@@ -1080,6 +1207,239 @@ describe('dsh-harness-arch-model-bundle', () => {
 
       const contextDiag = await service.readDiagram(workspace, 'context.mmd')
       expect(contextDiag.diff).toBeUndefined()
+    })
+  })
+
+  describe('Evolution sandbox (.arch/.evolve/) & kind=accidental', () => {
+    it('normalizes kind=accidental and aliases (bloat/shuffling/wrapper) via parser and RPC', async () => {
+      await mkdir(join(workspace, '.arch'), { recursive: true })
+      const raw = [
+        'flowchart TD',
+        '  A["核心域"] --> Wrap["薄壳管理器"]',
+        '%% @review id=r1 author=ai:verifier kind=shuffling status=open targets=Wrap | 仅把旧复杂度搬家包了一层薄壳，未净减复杂度',
+        '%% @review id=r2 author=human kind=bloat status=open targets=Wrap | 直接删除这层伪抽象',
+        '',
+      ].join('\n')
+      await writeFile(join(workspace, '.arch', 'flow.mmd'), raw)
+
+      const service = new ArchModelService(ctx)
+      const diag = await service.readDiagram(workspace, 'flow.mmd')
+      expect(diag.annotations.map(a => a.kind)).toEqual(['accidental', 'accidental'])
+
+      const addRes = await dispatchArchModelRpc(ctx, service, 'addAnnotation', {
+        workspaceRoot: workspace,
+        path: 'flow.mmd',
+        author: 'ai:verifier',
+        kind: 'accidental',
+        targets: ['Wrap'],
+        message: '阶段 2 终审检出实现级复杂度搬家',
+      })
+      expect(addRes.ok).toBe(true)
+      const after = await service.readDiagram(workspace, 'flow.mmd')
+      expect(after.annotations).toHaveLength(3)
+      expect(after.annotations[2]!.kind).toBe('accidental')
+    })
+
+    it('supports sparse overlay proposals, structural diff, copy-on-write annotations, E_edge verdicts, adopt, and discard', async () => {
+      // Formal `.arch/` baseline
+      await mkdir(join(workspace, '.arch', 'team', 'impl'), { recursive: true })
+      await writeFile(
+        join(workspace, '.arch', 'context.mmd'),
+        'flowchart TD\n  Team["团队域"] --> Store["存储"]\n',
+      )
+      await writeFile(
+        join(workspace, '.arch', 'team', 'flow.mmd'),
+        [
+          'flowchart TD',
+          '  Entry["入口"] --> PreCheck["双写预检"]',
+          '  PreCheck --> Legacy["兼容旧格式"]',
+          '  Legacy --> Commit["落盘"]',
+          '',
+        ].join('\n'),
+      )
+      await writeFile(
+        join(workspace, '.arch', 'team', 'impl', 'seq-sweeper.mmd'),
+        'sequenceDiagram\n  Sweeper->>Store: 定时清扫孤儿\n',
+      )
+
+      // Candidate proposal in `.arch/.evolve/plan-single-sot/`
+      const proposalDir = join(workspace, '.arch', '.evolve', 'plan-single-sot')
+      await mkdir(join(proposalDir, 'team'), { recursive: true })
+      await writeFile(
+        join(proposalDir, 'proposal.yml'),
+        [
+          'title: 推荐方案 · 单一真相源',
+          'strategy: model-shift',
+          'scope:',
+          '  - team',
+          'summary: 用单一真相源替换双写缓存，蒸发预检与孤儿清扫',
+          'complexity:',
+          '  eliminatedAccidental:',
+          '    - 消除双写预检与孤儿清扫',
+          '  localizedEssential:',
+          '    - 写冲突收敛进 Store 单一边界',
+          '  newAbstractions: []',
+          'edgeDecisions:',
+          '  - id: e1',
+          '    diagram: team/flow.mmd',
+          '    targets: [Legacy]',
+          '    rule: 兼容 v1 旧格式热切换',
+          '    cost: 额外引入两段降级分支',
+          '    verdict: pending',
+          'deletedDiagrams:',
+          '  - team/impl/seq-sweeper.mmd',
+          '',
+        ].join('\n'),
+      )
+      await writeFile(
+        join(proposalDir, 'team', 'flow.mmd'),
+        [
+          'flowchart TD',
+          '  Entry["入口"] --> SingleStore["单一真相源原子落盘"]',
+          '',
+        ].join('\n'),
+      )
+      await writeFile(
+        join(proposalDir, 'team', 'domain.mmd'),
+        'classDiagram\n  class StateStore\n',
+      )
+
+      const service = new ArchModelService(ctx)
+
+      // 1. Formal tree never leaks `.evolve` into `nodes`, but surfaces `proposals` summary!
+      const formalTree = await service.getTree(workspace)
+      expect(formalTree.nodes.some(n => n.name === '.evolve')).toBe(false)
+      expect(formalTree.proposals).toHaveLength(1)
+      const summary = formalTree.proposals![0]!
+      expect(summary.id).toBe('plan-single-sot')
+      expect(summary.title).toBe('推荐方案 · 单一真相源')
+      expect(summary.modifiedDiagrams).toEqual(['team/flow.mmd'])
+      expect(summary.addedDiagrams).toEqual(['team/domain.mmd'])
+      expect(summary.deletedDiagrams).toEqual(['team/impl/seq-sweeper.mmd'])
+
+      // 2. Overlay tree & diagram read relative to formal `.arch/`
+      const overlayTreeRes = await dispatchArchModelRpc(ctx, service, 'getTree', {
+        workspaceRoot: workspace,
+        proposalId: 'plan-single-sot',
+      })
+      expect(overlayTreeRes.ok).toBe(true)
+      const overlayTree = overlayTreeRes.value as { nodes: readonly { name: string; children: readonly any[] }[]; proposalId?: string }
+      expect(overlayTree.proposalId).toBe('plan-single-sot')
+      const teamDir = overlayTree.nodes.find(n => n.name === 'team')
+      expect(teamDir?.children.find((c: any) => c.name === 'flow.mmd')?.proposalStatus).toBe('modified')
+      expect(teamDir?.children.find((c: any) => c.name === 'domain.mmd')?.proposalStatus).toBe('added')
+      const implDir = teamDir?.children.find((c: any) => c.name === 'impl')
+      expect(implDir?.children.find((c: any) => c.name === 'seq-sweeper.mmd')?.proposalStatus).toBe('deleted')
+
+      const proposalFlow = await service.readDiagram(workspace, 'team/flow.mmd', 'plan-single-sot')
+      expect(proposalFlow.proposalStatus).toBe('modified')
+      expect(proposalFlow.diff?.baseRef).toBe('current')
+      expect(proposalFlow.diff?.removedNodes.map(n => n.id)).toEqual(['PreCheck', 'Legacy', 'Commit'])
+
+      // Unchanged diagram falls back transparently to formal `.arch/`
+      const fallbackContext = await service.readDiagram(workspace, 'context.mmd', 'plan-single-sot')
+      expect(fallbackContext.proposalStatus).toBe('unchanged')
+      expect(fallbackContext.mermaid).toContain('Team["团队域"]')
+
+      // 3. Copy-on-write annotation on proposal never pollutes formal `.arch/`
+      await service.addAnnotation(
+        workspace,
+        'context.mmd',
+        { author: 'human', kind: 'question', targets: ['Team'], message: '方案里这个边界需要改吗' },
+        'plan-single-sot',
+      )
+      const formalContextAfter = await service.readDiagram(workspace, 'context.mmd')
+      expect(formalContextAfter.annotations).toHaveLength(0)
+      const proposalContextAfter = await service.readDiagram(workspace, 'context.mmd', 'plan-single-sot')
+      expect(proposalContextAfter.annotations).toHaveLength(1)
+
+      // 4. Persist E_edge verdict directly into proposal.yml via RPC
+      const verdictRes = await dispatchArchModelRpc(ctx, service, 'setEdgeVerdict', {
+        workspaceRoot: workspace,
+        proposalId: 'plan-single-sot',
+        edgeId: 'e1',
+        verdict: 'cut',
+      })
+      expect(verdictRes.ok).toBe(true)
+      expect((verdictRes.value as any).edgeDecisions[0].verdict).toBe('cut')
+
+      // 5. Path traversal on proposalId is strictly rejected
+      const badIdRes = await dispatchArchModelRpc(ctx, service, 'approveProposal', {
+        workspaceRoot: workspace,
+        proposalId: '../escape',
+      })
+      expect(badIdRes.ok).toBe(false)
+      expect(badIdRes.error?.code).toBe('invalid-path')
+
+      // Create an unchosen sibling draft to verify approve removes unchosen siblings only
+      const siblingDir = join(workspace, '.arch', '.evolve', 'plan-alt')
+      await mkdir(siblingDir, { recursive: true })
+      await writeFile(join(siblingDir, 'context.mmd'), 'flowchart TD\n  Alt --> X\n')
+
+      // Add a diagnostic %% @review on formal `.arch/team/flow.mmd` — approve MUST preserve it!
+      await service.addAnnotation(workspace, 'team/flow.mmd', {
+        author: 'ai',
+        kind: 'accidental',
+        targets: ['PreCheck'],
+        message: '双写预检属于架构偶发复杂度',
+      })
+
+      // 6. Approve locks target M* (`status: approved`), removes unchosen siblings,
+      //    and preserves formal `.arch/` + all %% @review annotations + `.arch/.evolve/<id>/` intact!
+      const approveRes = await dispatchArchModelRpc(ctx, service, 'approveProposal', {
+        workspaceRoot: workspace,
+        proposalId: 'plan-single-sot',
+      })
+      expect(approveRes.ok).toBe(true)
+      const approveVal = approveRes.value as {
+        status: string
+        modifiedDiagrams: string[]
+        addedDiagrams: string[]
+        deletedDiagrams: string[]
+        discardedSiblings: string[]
+      }
+      expect(approveVal.status).toBe('approved')
+      expect(approveVal.modifiedDiagrams).toEqual(['team/flow.mmd'])
+      expect(approveVal.addedDiagrams).toEqual(['team/domain.mmd'])
+      expect(approveVal.deletedDiagrams).toEqual(['team/impl/seq-sweeper.mmd'])
+      expect(approveVal.discardedSiblings).toEqual(['plan-alt'])
+
+      const approvedTree = await service.getTree(workspace)
+      expect(approvedTree.proposals).toHaveLength(1)
+      expect(approvedTree.proposals?.[0]?.status).toBe('approved')
+
+      // Formal `.arch/` and its %% @review annotation remain completely untouched!
+      const formalFlowStillIntact = await service.readDiagram(workspace, 'team/flow.mmd')
+      expect(formalFlowStillIntact.mermaid).toContain('PreCheck["双写预检"]')
+      expect(formalFlowStillIntact.annotations).toHaveLength(1)
+      expect(formalFlowStillIntact.annotations[0]?.kind).toBe('accidental')
+
+      // 7. Live convergence tracking: as formal `.arch/` evolves incrementally to match M*, remaining diffs drop to 0
+      await writeFile(join(workspace, '.arch', 'team', 'flow.mmd'), [
+        'flowchart TD',
+        '  Entry["入口"] --> SingleStore["单一真相源原子落盘"]',
+        '',
+        '%% @review id=r1 author=ai kind=accidental status=resolved targets=PreCheck | 双写预检属于架构偶发复杂度',
+        '',
+      ].join('\n'))
+      await writeFile(join(workspace, '.arch', 'team', 'domain.mmd'), 'classDiagram\n  class StateStore\n')
+      await rm(join(workspace, '.arch', 'team', 'impl', 'seq-sweeper.mmd'))
+
+      const convergedTree = await service.getTree(workspace)
+      expect(convergedTree.proposals?.[0]?.status).toBe('approved')
+      expect(convergedTree.proposals?.[0]?.modifiedDiagrams).toEqual([])
+      expect(convergedTree.proposals?.[0]?.addedDiagrams).toEqual([])
+      expect(convergedTree.proposals?.[0]?.deletedDiagrams).toEqual([])
+
+      // 8. Archive / discard cleans `.arch/.evolve/` cleanly without altering formal `.arch/`
+      const archiveRes = await dispatchArchModelRpc(ctx, service, 'discardProposal', {
+        workspaceRoot: workspace,
+        proposalId: 'plan-single-sot',
+      })
+      expect(archiveRes.ok).toBe(true)
+      expect((await service.getTree(workspace)).proposals).toBeUndefined()
+      expect((await service.readDiagram(workspace, 'team/flow.mmd')).mermaid).toContain('SingleStore["单一真相源原子落盘"]')
+      expect((await service.readDiagram(workspace, 'context.mmd')).mermaid).toContain('Team["团队域"]')
     })
   })
 })

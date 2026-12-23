@@ -13,40 +13,8 @@
  * - Mutations ONLY touch `%% @review` / `%% @reply` lines and never alter the Mermaid diagram body.
  * @module dsh-harness-arch-model-bundle/annotations
  */
-export type ArchAnnotationKind = 'proposal' | 'impl' | 'question' | 'design' | 'commonality' | 'drift';
-export type ArchAnnotationStatus = 'open' | 'resolved';
-export interface ArchAnnotationReply {
-    /** e.g. `human`, `ai:architect`, `ai:verifier`, `ai:implementer`. */
-    readonly author: string;
-    readonly message: string;
-    /** 1-based line number in the `.mmd` file. */
-    readonly line: number;
-}
-export interface ArchAnnotation {
-    readonly id: string;
-    /** e.g. `human`, `ai`, `ai:architect`, `ai:verifier`, `ai:implementer`. */
-    readonly author: string;
-    readonly kind: ArchAnnotationKind;
-    readonly status: ArchAnnotationStatus;
-    /** Target Mermaid node/cluster/participant IDs, `#N` sequence steps, or `['diagram']`. */
-    readonly targets: readonly string[];
-    readonly message: string;
-    /** Threaded follow-up replies (`%% @reply to=<id> ...`) in file order. */
-    readonly replies: readonly ArchAnnotationReply[];
-    /** 1-based line number in the `.mmd` file. */
-    readonly line: number;
-}
-export interface AddAnnotationInput {
-    readonly author?: string | undefined;
-    readonly kind: ArchAnnotationKind;
-    readonly targets: readonly string[];
-    readonly message: string;
-    readonly id?: string | undefined;
-}
-export interface ReplyAnnotationInput {
-    readonly author?: string | undefined;
-    readonly message: string;
-}
+import type { AddAnnotationInput, ArchAnnotation, ArchAnnotationKind, ArchAnnotationStatus, ReplyAnnotationInput } from './dto/review.ts';
+export type { AddAnnotationInput, ArchAnnotation, ArchAnnotationKind, ArchAnnotationReply, ArchAnnotationStatus, ReplyAnnotationInput, } from './dto/review.ts';
 /**
  * Returns true if a single line is a `%% @review` or `%% @reply` comment line.
  */

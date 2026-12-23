@@ -12,6 +12,7 @@
     }
   },
   "include": [
-    "src/ui"
+    "src/ui",
+    "src/dto/*.ts"
   ]
 }

@@ -9,13 +9,23 @@ import { ArchModelService } from './service.ts'
 export {
   ARCH_DIR_NAME,
   ArchAmbiguityError,
+  ArchNoWorkspaceError,
   ArchNotFoundError,
   ArchPathError,
+  EVOLVE_DIR_NAME,
   inferDiagramKind,
+  type ArchComplexityLedger,
+  type ArchEdgeDecision,
+  type ArchEdgeVerdict,
+  type ArchEvolveStrategy,
   type ArchModelChangeEvent,
   type ArchModelChangeReason,
   type ArchLocation,
   type ArchLocationState,
+  type ArchProposalApproveResult,
+  type ArchProposalFileStatus,
+  type ArchProposalStatus,
+  type ArchProposalSummary,
   type ArchTree,
   type Diagram,
   type DiagramKind,
@@ -23,62 +33,77 @@ export {
 } from './types.ts'
 
 export {
-  appendAnnotationToMermaid,
-  appendReplyToMermaid,
-  clearResolvedAnnotationsFromMermaid,
-  countOpenAnnotations,
-  deleteAnnotationFromMermaid,
-  formatAnnotationLine,
-  formatReplyLine,
-  isAnnotationCommentLine,
-  parseAnnotationLine,
-  parseAnnotations,
-  parseReplyLine,
-  setAnnotationStatusInMermaid,
-  stripAnnotationLines,
+  ProposalOverlay,
+  ProposalMetadataError,
+  normalizeProposalId,
+  type ProposalConvergenceSnapshot,
+  type ProposalDiagramSelection,
+  type ProposalLifecycleRecord,
+  type ProposalMetadata,
+  type ProposalTreeState,
+  type ResolvedCandidateDiagram,
+  type ResolvedProposalDiagram,
+} from './proposal-overlay.ts'
+
+export {
+  ProposalLifecycle,
+  ProposalLifecycleError,
+  type ProposalWorkspacePort,
+  type ProposalLifecycleOverlay,
+  type ProposalLifecycleState,
+} from './proposal-lifecycle.ts'
+
+export {
+  ReviewLedger,
   type AddAnnotationInput,
   type ArchAnnotation,
   type ArchAnnotationKind,
   type ArchAnnotationReply,
   type ArchAnnotationStatus,
-  type ParsedReplyLine,
+  type ReviewMutation,
+  type ReviewReadPort,
+  type ReviewWriteOperations,
   type ReplyAnnotationInput,
-} from './annotations.ts'
+} from './review-ledger.ts'
 
 export {
-  computeDiagramDiff,
-  computeLineDiff,
-  extractMermaidEntities,
-  listRawGitChangedDiagrams,
-  readHeadDiagram,
-  resolveArchGitContext,
-  type ArchGitContext,
-  type ArchGitFileStatus,
-  type DiagramDiff,
-  type DiagramDiffLine,
-  type DiagramNodeDiff,
-  type DiagramRemovedNode,
-} from './git-diff.ts'
-
-export {
-  FsArchLocator,
-  FsArchModelStore,
-  normalizeArchRelativePath,
-  type ArchLocator,
-  type ArchModelStore,
-} from './store.ts'
-
-export {
-  AnnotationMutationPipeline,
   ArchModelService,
-  DiagramRootResolver,
+} from './service.ts'
+
+export {
+  ViewQuery,
   buildArchTreeNodes,
-  resolveSessionWorkspaceRoot,
-  type AnnotationMutation,
+  type ViewQueryOperations,
+} from './view-query.ts'
+
+export {
+  ViewStream,
+  type ViewStreamErrorPayload,
+  type ViewStreamFrame,
+  type ViewStreamFrameType,
+  type ViewStreamOpenOptions,
+  type ViewStreamSubscription,
+} from './view-stream.ts'
+
+export {
+  RequestBoundary,
+  type BoundaryErrorCode,
+  type BoundaryFailure,
+  type ProposalLifecycleOperations,
+  type RequestOperations,
+} from './request-boundary.ts'
+
+export {
+  WorkspaceStore,
+  type ArchLocatorFactory,
   type ArchModelListener,
   type ArchStoreFactory,
   type ResolvedDiagramRoot,
-} from './service.ts'
+  type ResolvedTreeRoot,
+  type TreeBaselineInspection,
+  type WorkspaceStoreOptions,
+  type WorkspaceTarget,
+} from './workspace-store.ts'
 
 export const name = 'arch-model'
 

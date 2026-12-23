@@ -15,6 +15,8 @@ export interface ArchModelStore {
     /** Watch a workspace (and any nested `.arch/` targets) for changes. Returns a disposer. */
     watch(workspaceRoot: string, onChange: () => void): () => void;
 }
+/** Narrow formal-diagram face consumed by overlay/lifecycle code; no watcher requirement. */
+export type ArchFileStore = Pick<ArchModelStore, 'listFiles' | 'read' | 'writeExisting'>;
 /**
  * Auto-discover the modeling target root for a workspace:
  * workspace-root `.arch/` first, otherwise the shallowest nested `.arch/`.

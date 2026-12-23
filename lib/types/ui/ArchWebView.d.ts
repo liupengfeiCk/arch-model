@@ -8,9 +8,10 @@
  */
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client';
 import { type ReactNode } from 'react';
-import type { ArchModelWireClient } from './wire-client.ts';
+import { type BoardClient } from './BoardClient.ts';
 export interface ArchWebViewInjected {
-    readonly wire: ArchModelWireClient;
+    readonly wire: BoardClient;
+    readonly sendToSession?: (sessionId: string, prompt: string, submit?: boolean) => Promise<boolean>;
 }
 export type ArchWebViewProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<'archModel'> & InjectFace<ArchWebViewInjected>;
 export declare function ArchWebView(props: ArchWebViewProps): ReactNode;

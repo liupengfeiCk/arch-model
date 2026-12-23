@@ -1,7 +1,7 @@
 {
   "name": "dsh-harness-arch-model-bundle",
-  "description": "Project architecture modeling bundle (.arch/): two-layer arch-modeling skill, filesystem-watched service & wire transport, interactive Mermaid viewer with Git visual diff, clickable node drill-down, DATA/erDiagram support, and full-lifecycle threaded %% @review / %% @reply annotations.",
-  "version": "0.3.0",
+  "description": "Project architecture modeling & evolution bundle (.arch/): arch-modeling & arch-evolve skills, Evolution Lens for zero-based architecture proposals, server-side lens-bound SSE & wire transport, interactive Mermaid viewer with Git visual diff, clickable node drill-down, DATA/erDiagram support, and 7-kind threaded %% @review / %% @reply annotations.",
+  "version": "0.4.0",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
