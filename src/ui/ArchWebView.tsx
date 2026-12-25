@@ -15,10 +15,13 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from 'react'
+import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
 import { ArchDiagramIcon, ChatPanelIcon, EvolveBranchIcon } from './ArchIcon.tsx'
 import {
   buildApproveHandoffPrompt,
@@ -53,7 +56,14 @@ import { useDiagramRenderer } from './DiagramRenderer.tsx'
 import { DiagramStage, useDiagramStageState } from './DiagramStage.tsx'
 import { ReviewSurface, useReviewSurfaceState } from './ReviewSurface.tsx'
 import { EvolutionLens, useEvolutionLensState } from './EvolutionLens.tsx'
-import { AgentChatDock, type CompanionChatLegacySlice } from './AgentChatDock.tsx'
+import { AgentChatDock, type AgentChatImageHost, type CompanionChatLegacySlice } from './AgentChatDock.tsx'
+import {
+  ChatImageLoader,
+  type ChatConversationCapability,
+  type PendingApprovalDecisionView,
+  type PendingInteractionView,
+  type PendingQuestionAnswerItemView,
+} from './chat-host.ts'
 import {
   clampZoom,
   collectScopeChoices,
@@ -70,12 +80,39 @@ export interface ArchWebViewInjected {
   readonly sendToSession?: (sessionId: string, prompt: string, submit?: boolean) => Promise<boolean>
   readonly sendDirectToSession?: (sessionId: string, prompt: string) => Promise<boolean>
   readonly stopSession?: (sessionId: string) => Promise<boolean>
+  readonly chatHost?: ArchChatHost
+}
+
+export interface ArchChatHost {
+  readonly getBinding: (sessionId: string) => SessionBinding | undefined
+  readonly probeConversation: () => ChatConversationCapability | null
+  readonly pendingInteractions?: {
+    readonly getSnapshot: () => ReadonlyMap<string, PendingInteractionView>
+    readonly subscribe: (listener: () => void) => () => void
+  } | undefined
+  readonly submitQuestionAnswer: (
+    sessionId: string,
+    key: string,
+    answers: readonly PendingQuestionAnswerItemView[],
+  ) => Promise<void>
+  readonly submitApprovalDecision: (
+    sessionId: string,
+    key: string,
+    decision: PendingApprovalDecisionView,
+  ) => Promise<void>
+  readonly revealMainChat: (sessionId: string) => Promise<{ readonly ok: boolean; readonly error?: string }>
+  readonly feedbackAvailable: () => boolean
+  readonly openFeedback: (sessionId: string) => Promise<boolean>
 }
 
 export type ArchWebViewProps =
   & PropsRuntime<'sidebar.right.pane.tab'>
+  & PropsRenderFactories
   & PropsLocale<'archModel'>
   & InjectFace<ArchWebViewInjected>
+
+const EMPTY_PENDING_MAP: ReadonlyMap<string, { readonly key: string; readonly kind: string }> = new Map()
+const EMPTY_PENDING_SUBSCRIBE = (_listener: () => void): (() => void) => () => {}
 
 export function ArchWebView(props: ArchWebViewProps): ReactNode {
   const {
@@ -84,15 +121,34 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
     useSession,
     useConversation,
     useTabInfo,
+    useProjection,
+    useAccess,
     wire,
     sendToSession,
     sendDirectToSession,
     stopSession,
+    chatHost,
+    renderFactorySlot,
     t,
   } = props
   const { tab } = useTabInfo()
   const cwd = useSessions(sessions => selectSessionDirectory(sessions, sessionId))
   const sessionRunning = typeof useSession === 'function' ? useSession(s => s.running) : false
+  const sessionRemoved = typeof useSession === 'function' ? useSession(s => s.removed) : false
+  const sessionSubagent = typeof useSession === 'function' ? useSession(s => s.subagent) : null
+  const pendingSubmissions = typeof useSession === 'function' ? useSession(s => s.pendingSubmissions) : []
+  const uploadAllowed = typeof useAccess === 'function' ? useAccess('fileUploads/upload') !== false : true
+  const imageLimits = typeof useProjection === 'function'
+    ? useProjection('imageLimits' as never) as import('./chat-host.ts').ImageLimitsLike | undefined
+    : undefined
+  const pendingMap = useSyncExternalStore(
+    chatHost?.pendingInteractions?.subscribe ?? EMPTY_PENDING_SUBSCRIBE,
+    () => chatHost?.pendingInteractions?.getSnapshot() ?? EMPTY_PENDING_MAP,
+    () => EMPTY_PENDING_MAP,
+  )
+  const pendingInteraction = chatHost?.pendingInteractions === undefined
+    ? undefined
+    : pendingMap.get(sessionId)
   const chatLegacy = typeof useConversation === 'function'
     ? useConversation((s) => {
         const views = s.views as { get: (target: string) => unknown }
@@ -103,6 +159,68 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
 
   const [chatDockOpen, setChatDockOpen] = useState(false)
   const [chatFocusedTargets, setChatFocusedTargets] = useState<string[]>([])
+
+  const chatBinding = chatHost?.getBinding(sessionId)
+  const chatCapability = chatHost?.probeConversation() ?? null
+  const chatImageLoader = useMemo(() => (
+    chatBinding === undefined
+      ? null
+      : new ChatImageLoader({ readAttachment: attachment => chatBinding.session.readAttachment(attachment) })
+  ), [chatBinding])
+  useEffect(() => () => { chatImageLoader?.dispose() }, [chatImageLoader])
+  const chatInputBusy = chatCapability !== null && chatBinding !== undefined
+    ? ['adjudicating', 'submitting', 'sending', 'unavailable'].includes(chatCapability.readInputPhase(chatBinding))
+    : false
+  const chatBlocked = chatCapability !== null && chatBinding !== undefined
+    ? chatCapability.readComposerBlock(chatBinding)
+    : false
+  const chatEligible = !sessionRemoved
+    && !chatBlocked
+    && (sessionSubagent === null || sessionSubagent.address.mode === 'continuable')
+
+  const renderChatImages = useMemo<NonNullable<AgentChatImageHost['renderImages']>>(() => (
+    ({ images, loadImage }) => renderFactorySlot(
+      'conversation.images.content',
+      { images, loadImage, align: 'start', compact: true },
+      {
+        fallback: (
+          <span className={css.chatImageFallback} data-arch-image-unavailable>
+            {t('chat.image.displayUnavailable')}
+          </span>
+        ),
+      },
+    )
+  ), [renderFactorySlot, t])
+
+  const chatImageHost = useMemo<AgentChatImageHost | undefined>(() => {
+    if (chatHost === undefined) return undefined
+    const host: AgentChatImageHost = {
+      capability: chatCapability,
+      binding: chatBinding,
+      sessionId,
+      uploadImages: sessionSubagent === null,
+      eligible: chatEligible,
+      permission: uploadAllowed,
+      busy: chatInputBusy,
+      limits: imageLimits,
+      loader: chatImageLoader,
+      renderImages: renderChatImages,
+    }
+    return host
+  }, [
+    chatBinding,
+    chatBlocked,
+    chatCapability,
+    chatEligible,
+    chatHost,
+    chatImageLoader,
+    chatInputBusy,
+    imageLimits,
+    renderChatImages,
+    sessionId,
+    sessionSubagent,
+    uploadAllowed,
+  ])
 
   const [tree, setTree] = useState<ArchTree | null>(null)
   const [treeLoading, setTreeLoading] = useState(false)
@@ -1266,6 +1384,24 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
             onSendMessage={handleSendCompanionChat}
             onStopSession={stopSession !== undefined ? handleStopCompanionSession : undefined}
             onClose={() => { setChatDockOpen(false) }}
+            imageHost={chatImageHost}
+            pendingInteraction={pendingInteraction}
+            pendingSubmissions={pendingSubmissions}
+            onSubmitQuestionAnswer={chatHost === undefined
+              ? undefined
+              : (key, answers) => chatHost.submitQuestionAnswer(sessionId, key, answers)}
+            onSubmitApprovalDecision={chatHost === undefined
+              ? undefined
+              : (key, decision) => chatHost.submitApprovalDecision(sessionId, key, decision)}
+            onRevealMainChat={chatHost === undefined
+              ? undefined
+              : () => chatHost.revealMainChat(sessionId)}
+            feedback={chatHost === undefined
+              ? undefined
+              : {
+                  available: chatHost.feedbackAvailable(),
+                  open: () => chatHost.openFeedback(sessionId),
+                }}
             t={t}
           />
         )}

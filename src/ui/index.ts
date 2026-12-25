@@ -16,11 +16,19 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
 import { ArchHeaderAction, type ArchHeaderActionInjected } from './ArchHeaderAction.tsx'
 import { GuideArtworkArch } from './ArchIcon.tsx'
-import { ArchWebView, type ArchWebViewInjected } from './ArchWebView.tsx'
+import { ArchWebView, type ArchChatHost, type ArchWebViewInjected } from './ArchWebView.tsx'
 import { BoardClient } from './BoardClient.ts'
 import { en, zh } from './locales.ts'
+import {
+  probeConversationController,
+  revealMainChat,
+  type PendingApprovalDecisionView,
+  type PendingInteractionView,
+  type PendingQuestionAnswerItemView,
+} from './chat-host.ts'
 
 export type { ArchModelLocaleKey } from './locales.ts'
 export type { ArchTree, Diagram, DiagramKind, LiveFramePayload, TreeNode } from './types.ts'
@@ -124,11 +132,137 @@ export function apply(ctx: ClientContext): void {
     return false
   }
 
+  const waitForComposerSeat = async (): Promise<Element | null> => {
+    if (typeof document === 'undefined') return null
+    const nextFrame = (): Promise<void> => new Promise((resolve) => {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { resolve() })
+      else setTimeout(resolve, 0)
+    })
+    await nextFrame()
+    await nextFrame()
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const seat = document.querySelector('[data-composer-seat]')
+      if (seat !== null) return seat
+      await nextFrame()
+    }
+    return null
+  }
+
+  const getBinding = (sessionId: string): SessionBinding | undefined => {
+    const sessions = ctx.get('sessions') as {
+      readonly binding?: (id: SessionId) => SessionBinding | undefined
+    } | undefined
+    return sessions?.binding?.(sessionId as SessionId)
+  }
+
+  const readPendingInteraction = (sessionId: string, key: string): unknown => {
+    const uiSession = ctx.get('uiSession') as {
+      readonly pendingInteractions?: {
+        readonly getSnapshot: () => ReadonlyMap<string, PendingInteractionView>
+      }
+    } | undefined
+    const pending = uiSession?.pendingInteractions?.getSnapshot().get(sessionId)
+    return pending !== undefined && pending.key === key ? pending : undefined
+  }
+
+  const chatHost: ArchChatHost = {
+    getBinding,
+    probeConversation: () => probeConversationController(ctx.get('conversation')),
+    get pendingInteractions() {
+      const uiSession = ctx.get('uiSession') as {
+        readonly pendingInteractions?: {
+          readonly getSnapshot: () => ReadonlyMap<string, PendingInteractionView>
+          readonly subscribe: (listener: () => void) => () => void
+        }
+      } | undefined
+      return uiSession?.pendingInteractions
+    },
+    submitQuestionAnswer: async (
+      sessionId: string,
+      key: string,
+      answers: readonly PendingQuestionAnswerItemView[],
+    ) => {
+      const pending = readPendingInteraction(sessionId, key) as {
+        readonly questions?: unknown
+        readonly answer?: (answer: unknown) => Promise<void>
+      } | undefined
+      if (pending === undefined || !Array.isArray(pending.questions) || typeof pending.answer !== 'function') {
+        throw new Error('pending question unavailable')
+      }
+      await pending.answer({
+        answers: answers.map(answer => ({
+          id: answer.id,
+          selected: [...answer.selected],
+          ...(answer.custom === undefined ? {} : { custom: answer.custom }),
+        })),
+      })
+    },
+    submitApprovalDecision: async (
+      sessionId: string,
+      key: string,
+      decision: PendingApprovalDecisionView,
+    ) => {
+      const pending = readPendingInteraction(sessionId, key) as {
+        readonly kind?: string
+        readonly answer?: (outcome: unknown) => Promise<void>
+      } | undefined
+      if (pending === undefined || pending.kind !== 'approval' || typeof pending.answer !== 'function') {
+        throw new Error('pending approval unavailable')
+      }
+      await pending.answer(decision)
+    },
+    revealMainChat: async (sessionId: string) => {
+      const binding = getBinding(sessionId)
+      if (binding === undefined) return { ok: false, error: 'binding unavailable' }
+      const uiWorkspace = ctx.get('uiWorkspace' as never) as {
+        readonly openSession?: (target: SessionId) => void
+      } | undefined
+      const conversation = ctx.get('conversation') as {
+        readonly input?: { for(sessionCtx: unknown): { focus(): void } }
+      } | undefined
+      return revealMainChat({
+        sessionId,
+        getBinding: id => getBinding(id),
+        openSession: typeof uiWorkspace?.openSession === 'function'
+          ? (id) => { uiWorkspace.openSession?.(id as SessionId) }
+          : undefined,
+        tabsIn: id => ctx.sidebarRight.tabsIn(id as SessionId),
+        hide: tabId => { ctx.sidebarRight.hide(tabId as never) },
+        isExpanded: () => ctx.sidebarRight.isExpanded(),
+        toggleExpanded: () => { ctx.sidebarRight.toggleExpanded() },
+        isFullscreen: () => ctx.sidebarRight.isFullscreen(),
+        exitFullscreen: () => { ctx.sidebarRight.exitFullscreen() },
+        archModelKind: ARCH_MODEL_KIND,
+        findComposerSeat: () => typeof document === 'undefined' ? null : document.querySelector('[data-composer-seat]'),
+        waitForLayout: waitForComposerSeat,
+        focusInput: (sessionCtx) => { conversation?.input?.for(sessionCtx).focus() },
+        activeElement: () => typeof document === 'undefined' ? null : document.activeElement,
+      })
+    },
+    feedbackAvailable: () => {
+      const feedbackUi = ctx.get('feedbackUi' as never) as { readonly openSession?: unknown } | undefined
+      return typeof feedbackUi?.openSession === 'function'
+    },
+    openFeedback: async (sessionId: string) => {
+      const feedbackUi = ctx.get('feedbackUi' as never) as {
+        readonly openSession?: (id: SessionId) => unknown
+      } | undefined
+      if (typeof feedbackUi?.openSession !== 'function') return false
+      try {
+        const result = await Promise.resolve(feedbackUi.openSession(sessionId as SessionId))
+        return result !== false
+      } catch {
+        return false
+      }
+    },
+  }
+
   const webViewFace: ArchWebViewInjected = {
     wire,
     sendToSession,
     sendDirectToSession,
     stopSession,
+    chatHost,
   }
   ctx.effect(
     () => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(

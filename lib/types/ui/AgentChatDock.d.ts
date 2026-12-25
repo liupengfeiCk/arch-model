@@ -11,9 +11,12 @@
  * @module dsh-harness-arch-model-bundle/ui/AgentChatDock
  */
 import type { ConversationNode, PartialAssistant, RunningToolCall } from '@deepseek-ai/dsh-client-ui-conversation/client';
+import type { MessageImageLoader, MessageImageSource } from '@deepseek-ai/dsh-client-ui-conversation/client';
+import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client';
 import { type ReactNode } from 'react';
 import type { BoardClient } from './BoardClient.ts';
 import type { ArchModelLocaleKey } from './locales.ts';
+import { type ChatConversationCapability, type ChatImageLoader, type ImageLimitsLike, type PendingApprovalDecisionView, type PendingInteractionView, type PendingQuestionAnswerItemView } from './chat-host.ts';
 export declare const CHAT_DOCK_WIDTH_STORAGE_KEY = "archModel.chatDockWidth.v1";
 export declare const DEFAULT_CHAT_DOCK_WIDTH = 360;
 export declare const MIN_CHAT_DOCK_WIDTH = 260;
@@ -46,6 +49,39 @@ export interface AgentChatDockProps {
     readonly onStopSession?: (() => Promise<boolean>) | undefined;
     readonly onClose: () => void;
     readonly t: (key: ArchModelLocaleKey) => string;
+    readonly imageHost?: AgentChatImageHost | undefined;
+    readonly pendingInteraction?: PendingInteractionView | undefined;
+    readonly onSubmitQuestionAnswer?: ((key: string, answers: readonly PendingQuestionAnswerItemView[]) => Promise<void>) | undefined;
+    readonly onSubmitApprovalDecision?: ((key: string, decision: PendingApprovalDecisionView) => Promise<void>) | undefined;
+    readonly onRevealMainChat?: (() => Promise<{
+        readonly ok: boolean;
+        readonly error?: string;
+    }>) | undefined;
+    readonly feedback?: {
+        readonly available: boolean;
+        readonly open: () => Promise<boolean>;
+    } | undefined;
+    readonly pendingSubmissions?: readonly {
+        readonly requestId: string;
+        readonly placement: string;
+        readonly text: string;
+        readonly attachments: readonly unknown[];
+    }[] | undefined;
+}
+export interface AgentChatImageHost {
+    readonly capability: ChatConversationCapability | null;
+    readonly binding: SessionBinding | undefined;
+    readonly sessionId: string;
+    readonly uploadImages: boolean;
+    readonly eligible: boolean;
+    readonly permission: boolean;
+    readonly busy: boolean;
+    readonly limits?: ImageLimitsLike | undefined;
+    readonly loader: ChatImageLoader | null;
+    readonly renderImages?: ((props: {
+        readonly images: readonly MessageImageSource[];
+        readonly loadImage: MessageImageLoader;
+    }) => ReactNode) | undefined;
 }
 /** Compose outgoing message with an optional crisp single-line diagram focus header. */
 export declare function composeDiagramChatPrompt(text: string, focus: DiagramChatFocus, attachContext: boolean): string;
@@ -54,5 +90,10 @@ export declare function splitDiagramContextHeader(raw: string): {
     readonly contextTag: string | null;
     readonly body: string;
 };
+export declare function ChatImageGroup({ images, imageHost, t, }: {
+    readonly images: readonly MessageImageSource[];
+    readonly imageHost: AgentChatImageHost | undefined;
+    readonly t: (key: ArchModelLocaleKey) => string;
+}): ReactNode;
 export declare function AgentChatDock(props: AgentChatDockProps): ReactNode;
 //# sourceMappingURL=AgentChatDock.d.ts.map
