@@ -77,4 +77,3 @@ export type ArchModelSubscription = (() => void) & {
     readonly rebind: (proposalId?: string | null) => void;
 };
 export declare function createArchModelWireClient(rpc: ClientConnectionRpc): ArchModelWireClient;
-//# sourceMappingURL=wire-client.d.ts.map

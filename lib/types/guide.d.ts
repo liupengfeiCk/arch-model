@@ -12,4 +12,3 @@ export interface ArchGuideConfig {
 export declare const name = "arch-model-guide";
 export declare const inject: readonly ["skills"];
 export declare function apply(ctx: Context, config?: ArchGuideConfig): void;
-//# sourceMappingURL=guide.d.ts.map

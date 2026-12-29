@@ -43,4 +43,3 @@ export interface AnnotationLayerProps {
 }
 export declare function AnnotationLayer(props: AnnotationLayerProps): ReactNode;
 export {};
-//# sourceMappingURL=AnnotationLayer.d.ts.map

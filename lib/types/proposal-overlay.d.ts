@@ -100,4 +100,3 @@ export declare class ProposalOverlay {
     private computeSnapshot;
     private buildSnapshot;
 }
-//# sourceMappingURL=proposal-overlay.d.ts.map

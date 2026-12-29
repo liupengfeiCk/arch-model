@@ -46,4 +46,3 @@ export interface ReviewWritePayload {
     readonly message?: string;
     readonly status?: ArchAnnotationStatus;
 }
-//# sourceMappingURL=review.d.ts.map

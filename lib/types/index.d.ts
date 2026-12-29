@@ -17,4 +17,3 @@ export { DiagramValidation, type DiagramCheckFailure, type DiagramCheckReport, t
 export { ARCH_DIAGRAM_CHECK_TOOL_NAME, createArchDiagramCheckTool, registerArchDiagramCheckTool, type ArchDiagramCheckToolDefinition, type ArchDiagramCheckToolExec, type ArchDiagramCheckToolRegistrar, } from './diagram-check-tool.ts';
 export declare const name = "arch-model";
 export declare function apply(ctx: Context): void;
-//# sourceMappingURL=index.d.ts.map

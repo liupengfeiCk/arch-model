@@ -24,4 +24,3 @@ export declare function formatAuthorBadge(author: string, labels: {
     readonly label: string;
     readonly isHuman: boolean;
 };
-//# sourceMappingURL=view-helpers.d.ts.map

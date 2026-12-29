@@ -175,4 +175,3 @@ export declare function revealMainChat(ports: RevealMainChatPorts): Promise<{
     readonly error?: string;
 }>;
 export {};
-//# sourceMappingURL=chat-host.d.ts.map

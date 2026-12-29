@@ -7,7 +7,6 @@
  * @module dsh-harness-arch-model-bundle/ui/ArchWebView
  */
 
-import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   useCallback,
@@ -35,6 +34,7 @@ import {
   collectDiagramPaths,
 } from './board-state.ts'
 import { resolveDiagramLink } from './nav-links.ts'
+import { selectSessionDirectory } from './session-directory.ts'
 import {
   computeAnnotationPopoverAnchor,
   scrollStageToAnnotation,

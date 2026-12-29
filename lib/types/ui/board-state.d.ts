@@ -70,4 +70,3 @@ export declare function candidateLensPlan(proposal: ArchProposalSummary | null, 
 export declare function proposalChangedDiagrams(proposal: ArchProposalSummary): readonly string[];
 export declare function displayedTreeNodes(state: BoardState, tree: ArchTree | null): readonly TreeNode[];
 export declare function reduceBoardState(state: BoardState, event: BoardEvent): BoardState;
-//# sourceMappingURL=board-state.d.ts.map

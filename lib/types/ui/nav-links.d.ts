@@ -26,4 +26,3 @@ export type ResolvedDiagramLink = {
  */
 export declare function resolveDiagramLink(rawHref: string, currentPath: string | null, tree: ArchTree | null): ResolvedDiagramLink;
 export { ancestorDirs } from './board-state.ts';
-//# sourceMappingURL=nav-links.d.ts.map

@@ -46,4 +46,3 @@ export interface ArchProposalApproveResult {
     readonly discardedSiblings: readonly string[];
     readonly edgeDecisions: readonly ArchEdgeDecision[];
 }
-//# sourceMappingURL=proposal.d.ts.map

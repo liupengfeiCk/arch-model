@@ -71,4 +71,3 @@ export declare class ReviewLedger implements ReviewReadPort {
     deleteAnnotation(target: string | WorkspaceTarget, relativePath: string, annotationId: string, proposalId?: string, signal?: AbortSignal): Promise<Diagram>;
     clearResolvedAnnotations(target: string | WorkspaceTarget, relativePath: string, proposalId?: string, signal?: AbortSignal): Promise<Diagram>;
 }
-//# sourceMappingURL=review-ledger.d.ts.map

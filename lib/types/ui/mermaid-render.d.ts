@@ -29,4 +29,3 @@ declare global {
  */
 export declare function renderMermaidDiagram(source: string): Promise<MermaidRenderResult>;
 export {};
-//# sourceMappingURL=mermaid-render.d.ts.map

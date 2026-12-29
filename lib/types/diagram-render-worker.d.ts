@@ -6,4 +6,3 @@
  * globals. The main adapter terminates this worker on timeout/abort.
  */
 export {};
-//# sourceMappingURL=diagram-render-worker.d.ts.map

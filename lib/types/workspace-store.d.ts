@@ -68,4 +68,3 @@ export declare class WorkspaceStore implements ArchFileStore {
     /** Release every shared watcher owned by this store. */
     dispose(): void;
 }
-//# sourceMappingURL=workspace-store.d.ts.map

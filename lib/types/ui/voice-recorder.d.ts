@@ -51,4 +51,3 @@ export interface UseVoiceInputState {
     readonly cancel: () => void;
 }
 export declare function useVoiceInput({ wire, prompt, onTranscript }: UseVoiceInputOptions): UseVoiceInputState;
-//# sourceMappingURL=voice-recorder.d.ts.map

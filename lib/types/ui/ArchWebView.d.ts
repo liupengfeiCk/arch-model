@@ -37,4 +37,3 @@ export interface ArchChatHost {
 }
 export type ArchWebViewProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsRenderFactories & PropsLocale<'archModel'> & InjectFace<ArchWebViewInjected>;
 export declare function ArchWebView(props: ArchWebViewProps): ReactNode;
-//# sourceMappingURL=ArchWebView.d.ts.map

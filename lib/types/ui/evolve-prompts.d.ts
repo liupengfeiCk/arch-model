@@ -24,4 +24,3 @@ export declare function buildDiagramNotesFeedbackPrompt(options: {
     readonly humanAnnotations: readonly ArchAnnotation[];
 }): string;
 export declare function buildApproveHandoffPrompt(result: ArchProposalApproveResult): string;
-//# sourceMappingURL=evolve-prompts.d.ts.map

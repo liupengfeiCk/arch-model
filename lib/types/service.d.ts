@@ -71,4 +71,3 @@ export declare class ArchModelService extends Service {
      */
     checkDiagrams(target: string | WorkspaceTarget, scope?: string | readonly string[], signal?: AbortSignal): Promise<DiagramCheckReport>;
 }
-//# sourceMappingURL=service.d.ts.map

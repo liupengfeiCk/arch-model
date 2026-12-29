@@ -49,4 +49,3 @@ export declare class RequestBoundary {
     constructor(operations: RequestOperations, query?: ViewQueryOperations | undefined, review?: ReviewWriteOperations | undefined, proposal?: ProposalLifecycleOperations | undefined);
     dispatch(endpoint: string, payload: unknown, signal?: AbortSignal): Promise<RpcResult<unknown>>;
 }
-//# sourceMappingURL=request-boundary.d.ts.map

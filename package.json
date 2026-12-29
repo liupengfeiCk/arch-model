@@ -22,7 +22,6 @@
       "types": "./lib/types/ui/index.d.ts",
       "default": "./lib/client.js"
     },
-    "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
   "files": [
@@ -30,12 +29,21 @@
     "lib/client.js",
     "lib/types/**/*.js",
     "lib/types/**/*.d.ts",
+    "!lib/types/ui/**/*.js",
     "data",
     "cordis.patch.yml"
   ],
+  "scripts": {
+    "build": "npm run build:types && tsdown",
+    "build:types": "tsc -b tsconfig.json && tsc -b tsconfig.client.json",
+    "build:host": "tsc -b tsconfig.json && tsdown --env.DSH_BUILD_FACE host",
+    "build:client": "tsc -b tsconfig.client.json && tsdown --env.DSH_BUILD_FACE client",
+    "test": "vitest run",
+    "typecheck": "npm run build:types"
+  },
   "license": "MIT",
   "engines": {
-    "dsh": ">=0.3.0-rc.1 <0.4.0"
+    "dsh": "^0.3.0-rc.2 || ^0.4.0-rc.1"
   },
   "dsh": {
     "bundle": {
@@ -63,23 +71,23 @@
     "zod": "4.6.6"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.2.0",
-    "@deepseek-ai/dsh-api-session-controller": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-connection": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-locale": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-store": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-conversation": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-session": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-sidebar-right": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-sandbox-policy": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-session": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-session-persistence": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-session-projection": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-skill": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-working-directory": "0.3.0-rc.2",
+    "@deepseek-ai/cordis": "~4.2.0 || ~4.3.0",
+    "@deepseek-ai/dsh-api-session-controller": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-connection": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-locale": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-store": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-conversation": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-renderer": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-session": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-sidebar-right": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-sandbox-policy": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-session": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-session-persistence": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-session-projection": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-skill": "^0.3.0-rc.2 || ^0.4.0-rc.1",
+    "@deepseek-ai/dsh-working-directory": "^0.3.0-rc.2 || ^0.4.0-rc.1",
     "react": "^19.2.0"
   },
   "peerDependenciesMeta": {
@@ -123,7 +131,13 @@
     "@types/js-yaml": "^4.0.9",
     "@types/react": "^19.2.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.1",
+    "lightningcss": "^1.33.0",
+    "tsdown": "^0.22.14",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.11"
   },
   "repository": {
     "type": "git",

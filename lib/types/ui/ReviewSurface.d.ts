@@ -112,4 +112,3 @@ export interface PanelProps {
 export type ReviewSurfaceProps = ComposerProps | PopoverProps | PanelProps;
 export declare function ReviewSurface(props: ReviewSurfaceProps): ReactNode;
 export {};
-//# sourceMappingURL=ReviewSurface.d.ts.map

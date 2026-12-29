@@ -87,4 +87,3 @@ export declare class ProposalLifecycle {
      */
     discard(archRoot: string, rawProposalId?: string): Promise<void>;
 }
-//# sourceMappingURL=proposal-lifecycle.d.ts.map

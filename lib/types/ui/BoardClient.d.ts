@@ -62,4 +62,3 @@ export declare class BoardClient implements ArchModelWireClient {
         readonly onStatus?: (connected: boolean) => void;
     }, proposalId?: string | null): ArchModelSubscription;
 }
-//# sourceMappingURL=BoardClient.d.ts.map

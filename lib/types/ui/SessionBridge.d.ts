@@ -15,4 +15,3 @@ export declare class SessionBridge {
     constructor(sendToSession: SessionPromptSender | undefined, sessionId: string, showNotice: (message: string) => void, copiedNotice: string);
     send(prompt: string, sentNotice: string): Promise<void>;
 }
-//# sourceMappingURL=SessionBridge.d.ts.map

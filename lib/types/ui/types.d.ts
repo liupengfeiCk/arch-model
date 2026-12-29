@@ -11,4 +11,3 @@ export type { ArchComplexityLedger, ArchEdgeDecision, ArchEdgeVerdict, ArchEvolv
 export type { ArchGitFileStatus, ArchTree, Diagram, DiagramDiff, DiagramDiffLine, DiagramKind, DiagramNodeDiff, DiagramRemovedNode, TreeNode, } from '../dto/view.ts';
 export type { LiveFramePayload, LiveFrameType } from '../dto/stream.ts';
 export type { VoiceHostProviderInfo, VoiceProviderMode, VoiceStatus, VoiceTranscribeRequest, VoiceTranscribeResult, } from '../dto/voice.ts';
-//# sourceMappingURL=types.d.ts.map
