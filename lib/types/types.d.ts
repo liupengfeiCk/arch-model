@@ -52,4 +52,3 @@ export declare class ArchNoWorkspaceError extends Error {
  * Directories carry structure; filename expresses the view slice.
  */
 export declare function inferDiagramKind(relativePath: string): DiagramKind;
-//# sourceMappingURL=types.d.ts.map

@@ -48,4 +48,3 @@ export interface ArchDiagramCheckToolRegistrar {
 export declare function createArchDiagramCheckTool(validation: Pick<DiagramValidation, 'validate'>, getService?: () => Pick<DiagramValidation, 'validate'> | undefined): ArchDiagramCheckToolDefinition;
 export declare function registerArchDiagramCheckTool(tools: ArchDiagramCheckToolRegistrar, validation: Pick<DiagramValidation, 'validate'>, getService?: () => Pick<DiagramValidation, 'validate'> | undefined): () => void;
 export {};
-//# sourceMappingURL=diagram-check-tool.d.ts.map

@@ -22,6 +22,7 @@
     "tests/dto-review.spec.ts",
     "tests/board-state.spec.ts",
     "tests/selection-context.spec.ts",
+    "tests/session-directory.spec.ts",
     "playwright.config.ts",
     "vitest.config.ts",
     "src/diagram-render-worker.ts"

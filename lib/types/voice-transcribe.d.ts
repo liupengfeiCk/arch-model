@@ -22,4 +22,3 @@ export interface TranscribeVoiceOptions {
     readonly fetchImpl?: typeof fetch | undefined;
 }
 export declare function transcribeVoiceAudio(ctx: Context | undefined, request: VoiceTranscribeRequest, options?: TranscribeVoiceOptions): Promise<VoiceTranscribeResult>;
-//# sourceMappingURL=voice-transcribe.d.ts.map

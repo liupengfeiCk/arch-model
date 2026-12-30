@@ -50,4 +50,3 @@ export interface EvolutionLensProps {
 }
 export declare function EvolutionLens(props: EvolutionLensProps): ReactNode;
 export {};
-//# sourceMappingURL=EvolutionLens.d.ts.map

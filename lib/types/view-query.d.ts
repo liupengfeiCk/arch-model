@@ -49,4 +49,3 @@ export declare class ViewQuery {
      */
     readDiagram(target: string | WorkspaceTarget, relativePath: string, proposalId?: string, signal?: AbortSignal): Promise<Diagram>;
 }
-//# sourceMappingURL=view-query.d.ts.map

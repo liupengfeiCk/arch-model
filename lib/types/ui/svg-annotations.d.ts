@@ -71,4 +71,3 @@ export declare function computeAnnotationPopoverAnchor(stageEl: HTMLDivElement, 
  * Smoothly scroll the diagram stage viewport to center the target element(s) of an annotation.
  */
 export declare function scrollStageToAnnotation(stageEl: HTMLDivElement, svgEl: SVGSVGElement, targetIndex: ReadonlyMap<string, Element>, annotation: ArchAnnotation): void;
-//# sourceMappingURL=svg-annotations.d.ts.map

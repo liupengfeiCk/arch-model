@@ -164,6 +164,7 @@ export function Canvas({
           .querySelectorAll('script,iframe,object,embed,image,img,video,audio,form,animate,set')
           .forEach((el) => el.remove())
         root.querySelectorAll('*').forEach((el) => {
+          if (el.localName === 'a') el.removeAttribute('target')
           for (const attr of [...el.attributes]) {
             if (/^on/i.test(attr.name) || /(^|:)href$/i.test(attr.name)) el.removeAttribute(attr.name)
           }
@@ -232,7 +233,9 @@ export function Canvas({
       drag.current = null
       return
     }
-    const el = e.target as Element
+    const el =
+      e.target instanceof Element ? e.target : e.target instanceof Node ? e.target.parentElement : null
+    if (!el) return
     const go = el.closest('[data-go]')?.getAttribute('data-go')
     if (go) {
       open(go)

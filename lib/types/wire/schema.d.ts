@@ -153,4 +153,3 @@ export type SetEdgeVerdictPayload = z.infer<typeof setEdgeVerdictPayloadSchema>;
 export type ApproveProposalPayload = z.infer<typeof approveProposalPayloadSchema>;
 export type DiscardProposalPayload = z.infer<typeof discardProposalPayloadSchema>;
 export type TranscribeAudioPayload = z.infer<typeof transcribeAudioPayloadSchema>;
-//# sourceMappingURL=schema.d.ts.map

@@ -23,4 +23,4 @@ node dist/cli.js open --workspace examples/battle-game
 - **架构演进**　默认 `standard` 档下，创建草案并修改候选图。用户批准即授权实施，按实现进度更新正式图。差异归零后，用户核验并归档。需要独立复核与测试证据时可启用 `strict`。
 - **接入 Agent**　[使用指南](docs/cli.md) 介绍 CLI、Skill 和 MCP 配置。安装命令后，在业务项目中运行 `arch-model setup codex --project --preview` 即可预览 Codex 配置。
 
-开发者可运行 `pnpm run verify` 验证构建、测试、样例和看板。独立化设计、验收记录、终审报告及 DSH 版原文保存在源码仓库的 [docs 目录](docs/)。依赖许可见[第三方资源声明](THIRD_PARTY.md)。
+开发者可运行 `pnpm run verify` 验证构建、测试、样例和看板。独立化设计、验收记录及终审报告保存在源码仓库的 [docs 目录](docs/)。DSH 插件原文提供[中文版](docs/legacy-dsh.md)和[英文版](docs/legacy-dsh.en.md)。依赖许可见[第三方资源声明](THIRD_PARTY.md)。

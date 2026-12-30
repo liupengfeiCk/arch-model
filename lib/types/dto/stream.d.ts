@@ -46,4 +46,3 @@ export declare class LiveFrameContractError extends Error {
  */
 export declare function parseLiveFramePayload(raw: unknown): LiveFramePayload;
 export {};
-//# sourceMappingURL=stream.d.ts.map

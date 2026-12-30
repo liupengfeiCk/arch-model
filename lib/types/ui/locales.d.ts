@@ -272,4 +272,3 @@ declare module '@deepseek-ai/dsh-client-locale/client' {
         archModel: ArchModelLocaleKey;
     }
 }
-//# sourceMappingURL=locales.d.ts.map

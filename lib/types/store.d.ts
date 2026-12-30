@@ -43,4 +43,3 @@ export declare class FsArchModelStore implements ArchModelStore {
     writeExisting(rootDir: string, relativePath: string, content: string): Promise<void>;
     watch(workspaceRoot: string, onChange: () => void): () => void;
 }
-//# sourceMappingURL=store.d.ts.map

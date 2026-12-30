@@ -103,4 +103,3 @@ export declare function ChatImageGroup({ images, imageHost, t, }: {
     readonly t: (key: ArchModelLocaleKey) => string;
 }): ReactNode;
 export declare function AgentChatDock(props: AgentChatDockProps): ReactNode;
-//# sourceMappingURL=AgentChatDock.d.ts.map

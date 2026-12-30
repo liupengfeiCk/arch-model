@@ -10,4 +10,3 @@ export interface ArchHeaderActionInjected {
 }
 export type ArchHeaderActionProps = PropsRuntime<'conversation.session.header.utilities'> & PropsLocale<'archModel'> & InjectFace<ArchHeaderActionInjected>;
 export declare function ArchHeaderAction(props: ArchHeaderActionProps): ReactNode;
-//# sourceMappingURL=ArchHeaderAction.d.ts.map

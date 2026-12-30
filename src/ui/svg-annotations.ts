@@ -411,7 +411,7 @@ export function renderSvgAnnotationOverlays(
       const badgeSize = 15
       const bx = box.x + box.width - badgeSize + 4
       const by = box.y + box.height - badgeSize + 4
-      const href = el.getAttribute('href') ?? el.getAttribute('xlink:href') ?? ''
+      const href = el.getAttribute('data-arch-href') ?? el.getAttribute('href') ?? el.getAttribute('xlink:href') ?? ''
       const hit = svgCreate('g', {
         'data-arch-link-hit': 'true',
         'data-arch-link-href': href,

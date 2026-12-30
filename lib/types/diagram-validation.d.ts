@@ -52,4 +52,3 @@ export declare class DiagramValidation {
 /** Exported for tests that exercise the service with a WorkspaceStore. */
 export type { ValidationWorkspace };
 export type { WorkspaceStore };
-//# sourceMappingURL=diagram-validation.d.ts.map

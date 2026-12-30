@@ -29,4 +29,3 @@ export interface VoiceTranscribeResult {
     readonly provider: 'host' | 'custom';
     readonly providerName?: string | undefined;
 }
-//# sourceMappingURL=voice.d.ts.map

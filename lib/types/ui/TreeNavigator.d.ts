@@ -47,4 +47,3 @@ export interface TreeNavigatorProps {
 }
 export declare function TreeNavigator(props: TreeNavigatorProps): ReactNode;
 export {};
-//# sourceMappingURL=TreeNavigator.d.ts.map

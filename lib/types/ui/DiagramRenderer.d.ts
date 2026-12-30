@@ -26,4 +26,3 @@ export interface DiagramRendererProps {
 }
 /** Visual SVG canvas boundary rendered inside DiagramStage. */
 export declare function DiagramRenderer(props: DiagramRendererProps): ReactNode;
-//# sourceMappingURL=DiagramRenderer.d.ts.map

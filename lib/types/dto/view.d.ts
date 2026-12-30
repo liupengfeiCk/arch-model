@@ -65,4 +65,3 @@ export interface ArchTree {
     readonly candidateInvalid?: boolean;
     readonly candidateCleared?: boolean;
 }
-//# sourceMappingURL=view.d.ts.map

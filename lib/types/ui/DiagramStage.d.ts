@@ -69,4 +69,3 @@ export interface DiagramStageProps {
 }
 export declare function DiagramStage(props: DiagramStageProps): ReactNode;
 export {};
-//# sourceMappingURL=DiagramStage.d.ts.map

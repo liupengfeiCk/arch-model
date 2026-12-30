@@ -46,4 +46,3 @@ export declare function computeLineDiff(baseText: string, currentText: string): 
  * and `currentMermaid`, ignoring `%% @review` / `%% @reply` comments.
  */
 export declare function computeDiagramDiff(baseMermaid: string | null, currentMermaid: string, baseRef?: string): DiagramDiff;
-//# sourceMappingURL=git-diff.d.ts.map

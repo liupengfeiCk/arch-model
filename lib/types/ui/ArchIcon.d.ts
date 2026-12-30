@@ -23,4 +23,3 @@ export declare function CloseSmallIcon({ size, className }: IconProps): ReactNod
 export declare function TerminalSmallIcon({ size, className }: IconProps): ReactNode;
 export declare function GuideArtworkArch(): ReactNode;
 export {};
-//# sourceMappingURL=ArchIcon.d.ts.map

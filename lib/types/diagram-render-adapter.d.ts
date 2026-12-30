@@ -44,4 +44,3 @@ export declare class DiagramRenderAdapter {
     private terminateWorker;
     private trackTermination;
 }
-//# sourceMappingURL=diagram-render-adapter.d.ts.map

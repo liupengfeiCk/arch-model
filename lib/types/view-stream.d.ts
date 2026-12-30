@@ -47,4 +47,3 @@ export declare class ViewStream {
      */
     open(target: WorkspaceTarget, options: ViewStreamOpenOptions): Promise<ViewStreamSubscription>;
 }
-//# sourceMappingURL=view-stream.d.ts.map

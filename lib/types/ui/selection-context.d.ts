@@ -48,4 +48,3 @@ export declare class DiagramSelection {
     clear(): SelectionChange;
     grouped(): readonly SelectionGroup[];
 }
-//# sourceMappingURL=selection-context.d.ts.map

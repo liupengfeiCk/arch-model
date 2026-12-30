@@ -16,4 +16,3 @@ export declare const ARCH_MODEL_TAB_ID = "dsh-harness-arch-model-bundle";
 export declare const name = "arch-model-ui";
 export declare const inject: readonly ["slots", "locale", "sidebarRightTabs", "sidebarRight", "connection"];
 export declare function apply(ctx: ClientContext): void;
-//# sourceMappingURL=index.d.ts.map

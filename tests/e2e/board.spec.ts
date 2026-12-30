@@ -508,9 +508,18 @@ test('R-06: external addresses are separate from keyboard accessible sidebar nav
   const file = join(project, '.arch/context.mmd')
   writeFileSync(
     file,
-    'flowchart LR\nA[EXTERNAL] & B --> C & D\nclick A href "https://example.com" "网站"\nclick B href "./battle/domain.mmd" "领域"\nclick D "mailto:user@example.com" "联系"\n',
+    'flowchart LR\nA[EXTERNAL] & B --> C & D\nclick A href "https://example.com" "网站"\nclick B href "./battle/domain.mmd" "领域" _top\nclick D "mailto:user@example.com" "联系"\n',
   )
   await expect(page.locator('.picture')).toContainText('EXTERNAL')
+  await expect(page.locator('.picture svg a:is([href], [xlink\\:href], [target])')).toHaveCount(0)
+  const node = page.locator('.picture [data-arch-node-id="B"]').first()
+  const canceled = await node.evaluate((el) => {
+    const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()!
+    return !text.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  expect(canceled).toBe(true)
+  await expect(page.locator('.targeting')).toContainText('B')
+  await expect(page.locator('.crumb')).toContainText('context.mmd')
   const list = page.locator('.inspector .links')
   await list.locator('summary').focus()
   await page.keyboard.press('Enter')
@@ -518,7 +527,6 @@ test('R-06: external addresses are separate from keyboard accessible sidebar nav
   await expect(website).toHaveAttribute('href', 'https://example.com/')
   await expect(website).toHaveAttribute('rel', 'noopener noreferrer')
   await expect(list.getByRole('link', { name: /联系/ })).toHaveAttribute('href', 'mailto:user@example.com')
-  await expect(page.locator('.picture svg a[href]')).toHaveCount(0)
   await page.keyboard.press('Tab')
   await expect(website).toBeFocused()
   await page.keyboard.press('Tab')

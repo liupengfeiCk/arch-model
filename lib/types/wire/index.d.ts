@@ -17,4 +17,3 @@ export declare function handleMermaidAssetRequest(): Promise<Response>;
 export declare const name = "arch-model-wire";
 export declare const inject: readonly ["connection", "webServer", "archModel"];
 export declare function apply(ctx: Context): void;
-//# sourceMappingURL=index.d.ts.map

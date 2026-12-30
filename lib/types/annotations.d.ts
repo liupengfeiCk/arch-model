@@ -100,4 +100,3 @@ export declare function clearResolvedAnnotationsFromMermaid(mermaid: string): {
     readonly mermaid: string;
     readonly removedCount: number;
 };
-//# sourceMappingURL=annotations.d.ts.map
