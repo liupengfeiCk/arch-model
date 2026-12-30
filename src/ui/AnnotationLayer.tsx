@@ -24,6 +24,8 @@ import css from './ArchWebView.module.css'
 
 type ArchTranslate = (key: ArchModelLocaleKey) => string
 
+const XLINK_NS = 'http://www.w3.org/1999/xlink'
+
 export interface AnnotationLayerProps {
   readonly svg: string | null
   readonly tree: ArchTree | null
@@ -94,11 +96,17 @@ export function AnnotationLayer(props: AnnotationLayerProps): ReactNode {
     if (tree === null) return
     const anchors = svgEl.querySelectorAll('a')
     for (const anchor of anchors) {
-      const href = anchor.getAttribute('href') ?? anchor.getAttribute('xlink:href') ?? ''
+      const href = anchor.getAttribute('data-arch-href') ?? anchor.getAttribute('href') ?? anchor.getAttribute('xlink:href') ?? ''
       if (href.length === 0) continue
       const resolved = resolveDiagramLink(href, selectedPath, tree)
       if (resolved.kind === 'diagram') {
+        // Keep the resolved link only as inert data so no browser/Electron
+        // default action can ever navigate to a relative `.mmd` path.
+        anchor.setAttribute('data-arch-href', href)
         anchor.removeAttribute('target')
+        anchor.removeAttribute('href')
+        anchor.removeAttributeNS(XLINK_NS, 'href')
+        anchor.removeAttribute('xlink:href')
         anchor.setAttribute('data-arch-clickable', 'true')
         if (!anchor.hasAttribute('title') && anchor.querySelector('title') === null) {
           const titleEl = document.createElementNS('http://www.w3.org/2000/svg', 'title')
