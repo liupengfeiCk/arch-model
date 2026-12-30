@@ -652,7 +652,7 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
         if (el.getAttribute('data-arch-node-id') !== nodeId) continue
         const anchor = el.closest('a') ?? el.querySelector('a') ?? el.parentElement?.closest('a') ?? null
         if (anchor !== null) {
-          const href = anchor.getAttribute('href') ?? anchor.getAttribute('xlink:href') ?? ''
+          const href = anchor.getAttribute('data-arch-href') ?? anchor.getAttribute('href') ?? anchor.getAttribute('xlink:href') ?? ''
           if (href.length > 0) return href
         }
       }
@@ -708,12 +708,23 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
   }, [firstSelectedLinkHref, openExplicitLink])
 
   const handleSvgClick = useCallback((e: MouseEvent<HTMLDivElement>): void => {
+    const rawTarget = e.target instanceof Element
+      ? e.target
+      : e.target instanceof Node
+        ? e.target.parentElement
+        : null
+    const clickableAnchor = rawTarget?.closest('a, [data-arch-clickable]') ?? null
+
     if (panStateRef.current.moved) {
       panStateRef.current.moved = false
+      // A pan that ends on a link must not fall through to native navigation.
+      if (clickableAnchor !== null) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
       return
     }
-    const rawTarget = e.target
-    if (!(rawTarget instanceof Element)) return
+    if (rawTarget === null) return
 
     // 1. Clicking an annotation pin badge or multi-node frame pill opens the anchored thread popover.
     const annEl = rawTarget.closest('[data-arch-annotation-id]')
@@ -745,6 +756,12 @@ export function ArchWebView(props: ArchWebViewProps): ReactNode {
           handleToggleTargetSelection(nodeId)
           return
         }
+      }
+      // Annotate Mode takes priority over navigation: swallow anchor clicks
+      // that miss a node so links never escape the in-canvas viewer.
+      if (rawTarget.closest('a') !== null) {
+        e.preventDefault()
+        e.stopPropagation()
       }
       return
     }
