@@ -1,0 +1,18 @@
+.app {
+  --line: #e2e7ec;
+  --muted: #6a7789;
+  --accent: #047b70;
+  --tint: #e6f5f2;
+  --panel: #ffffff;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  color: #203049;
+  background: #fff;
+  font:
+    14px/1.55 'Segoe UI',
+    'Microsoft YaHei UI',
+    'PingFang SC',
+    sans-serif;
+}

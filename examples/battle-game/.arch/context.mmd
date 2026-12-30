@@ -1,0 +1,24 @@
+flowchart TB
+    Input(["玩家操作"]) --> Battle["战斗控制器"]
+    Battle -->|普通攻击| Attack["攻击计算"]
+    Battle -->|释放技能| Skill["技能计算"]
+    Skill --> Mana["法力消耗"]
+    Attack --> Damage["伤害结算"]
+    Skill --> Damage
+    Damage --> Status["状态更新"]
+    Damage --> Log["战斗日志"]
+    Status --> Result(["胜负判定"])
+    click Battle href "./battle/domain.mmd" "战斗领域"
+    click Skill href "./battle/flow-skill.mmd" "技能流程"
+    click Damage href "./battle/impl/seq-damage.mmd" "伤害时序"
+    click Result href "./battle/impl/state-battle.mmd" "战斗状态"
+    classDef control fill:#E3F4F0,stroke:#16947D,color:#0D584D,stroke-width:1.5px
+    classDef actor fill:#EAF0FF,stroke:#7E9CDC,color:#2D4682,stroke-width:1.5px
+    classDef data fill:#FFF6DE,stroke:#DCAC4E,color:#815709,stroke-width:1.5px
+    class Battle,Damage control
+    class Input,Result actor
+    class Mana,Log data
+
+%% @review id=r1 author=human kind=question status=open targets=Attack,Skill | 普通攻击和技能各自计算伤害，能否共用同一个结算入口？
+%% @reply to=r1 author=agent:codex | 两条路径都使用护甲抵扣。技能额外消耗法力，倍率也不同。
+%% @review id=r2 author=human kind=design status=open targets=Result | 确认击败目标后不会重复发送胜利事件。

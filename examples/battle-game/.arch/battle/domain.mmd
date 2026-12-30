@@ -1,0 +1,13 @@
+flowchart LR
+    Player["玩家"] -->|选择行动| Battle["战斗"]
+    Battle --> Attack["普通攻击"]
+    Battle --> Skill["主动技能"]
+    Attack --> Enemy["对手"]
+    Skill --> Enemy
+    Battle --> Event["战斗事件"]
+    click Skill href "./flow-skill.mmd" "技能流程"
+    click Event href "./impl/data-events.mmd" "事件结构"
+    click Player href "./impl/class-combatants.mmd" "角色属性"
+    click Battle href "../context.mmd" "返回全景"
+
+%% @review id=r3 author=human kind=commonality status=open targets=Attack,Skill | 将防御抵扣提取为公共规则。

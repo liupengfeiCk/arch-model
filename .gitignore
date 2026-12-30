@@ -4,3 +4,10 @@ node_modules/
 *.tgz
 *.zip
 lib/**/*.map
+.dev-runtime/
+/dist/
+/playwright-report/
+/test-results/
+/coverage/
+/.artifacts/
+/.pnpm-store/

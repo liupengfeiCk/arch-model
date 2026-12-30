@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant A as 玩家
+    participant B as 战斗控制器
+    participant C as 对手
+    A->>B: 选择行动
+    B->>C: 扣减生命值
+    B-->>A: 返回战斗事件
+    %% @link #2 ./state-battle.mmd "状态变化"
+    %% @link B ../domain.mmd "战斗领域"

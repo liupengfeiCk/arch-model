@@ -1,0 +1,12 @@
+classDiagram
+    class Player {
+      +number hp
+      +number mp
+      +number power
+    }
+    class Enemy {
+      +number hp
+      +number armor
+    }
+    Player --> Enemy : attack
+    click Player href "../domain.mmd" "玩家所在领域"

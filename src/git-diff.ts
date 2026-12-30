@@ -277,10 +277,15 @@ function extractFlowchartEntities(stripped: string): Map<string, EntitySnapshot>
 
     extractFlowchartNodeDefs(line, map)
 
-    // Also capture bare node IDs participating in edges (e.g. `A --> B`) when no bracket label exists.
-    const edgeParts = line.split(/\s*(?:<-->|-->|-.->|==>|---|-\.-)\s*(?:\|[^|]*\|\s*)?/)
+    // A compound endpoint can mix bare IDs and shapes. Ignore ampersands
+    // inside node text and edge labels before separating the endpoints.
+    const endpoints = line
+      .replace(/"(?:\\.|[^"\\])*"/g, '')
+      .replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|\|[^|]*\|/g, '')
+      .replace(/\s+--\s+.+?\s+-->/g, ' -->')
+    const edgeParts = endpoints.split(/\s*(?:<-->|-->|-\.->|==>|---|-\.-)\s*/)
     if (edgeParts.length >= 2) {
-      for (const part of edgeParts) {
+      for (const part of edgeParts.flatMap((p) => p.split('&'))) {
         const bare = /^([A-Za-z_][A-Za-z0-9_-]*)\b/.exec(part.trim())
         if (bare !== null && !FLOWCHART_KEYWORDS.has(bare[1]!)) {
           upsertEntity(map, bare[1]!, bare[1]!)
@@ -395,7 +400,7 @@ function extractSequenceEntities(stripped: string): Map<string, EntitySnapshot> 
       continue
     }
 
-    const msg = /^([A-Za-z_][A-Za-z0-9_-]*)\s*(?:->>|-->>|->|-->|-x|--x|-\)|--\))\s*[+-]?([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$/.exec(line)
+    const msg = /^([A-Za-z_][A-Za-z0-9_-]*?)\s*(?:->>|-->>|->|-->|-x|--x|-\)|--\))\s*[+-]?([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$/.exec(line)
     if (msg !== null) {
       stepIdx += 1
       upsertEntity(map, msg[1]!, msg[1]!)

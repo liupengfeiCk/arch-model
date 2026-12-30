@@ -1,0 +1,7 @@
+flowchart TD
+    Cast["释放技能"] --> Ready{"双方存活且法力充足？"}
+    Ready -->|否| Stop["忽略"]
+    Ready -->|是| Use["消耗 2 点法力"]
+    Use --> Hit["计算双倍攻击减去护甲"]
+    Hit --> Resolve["结算伤害"]
+    click Resolve href "./impl/seq-damage.mmd" "伤害时序"

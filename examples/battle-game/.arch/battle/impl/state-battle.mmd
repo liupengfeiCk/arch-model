@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Active
+    Active --> Active: 继续战斗
+    Active --> Victory: 对手生命归零
+    Victory --> [*]
+    %% @link Active ../domain.mmd "战斗领域"

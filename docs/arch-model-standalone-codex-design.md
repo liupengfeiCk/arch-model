@@ -133,12 +133,12 @@ arch-model/
 │   └── cli/            # 命令入口、服务发现/自举、多宿主 setup 与离线只读校验
 ├── skills/             # 顶层工具无关 Skill 源（arch-modeling、arch-evolve、arch-review）
 ├── integrations/       # 宿主模板清单和可选交接适配器，目标见第 8 节
-├── vendor/             # 固定版本的离线 Mermaid、许可证与资源清单
+├── data/vendor/        # 固定版本的离线 Mermaid，许可声明见 THIRD_PARTY.md
 ├── examples/           # 可独立运行的样例业务项目
 ├── tests/e2e/
 ├── docs/
 ├── pnpm-workspace.yaml
-└── tsconfig.base.json
+└── tsconfig.json       # 单包共用的 TypeScript 配置
 ```
 
 依赖方向从适配层指向核心。合约包不能导入 Node.js、React、Codex 或 DSH 类型。Web 与 MCP 只依赖合约及客户端，不访问存储。服务端和离线 CLI 可以构造 Core。核心不引用任何宿主 SDK。顶层 `skills/` 不得硬编码特定工具专有配置路径，各宿主差异集中在 `integrations/` 与 `arch-model setup <target>`。用静态导入检查与干净环境安装测试守住边界。
@@ -153,7 +153,7 @@ arch-model/
 | 数据 | UTF-8 Mermaid、YAML、Git | 保留可读、可比较的文件，无需数据库，索引可重建 |
 | 测试 | Vitest、Playwright、样例 Git 仓库 | 覆盖纯函数、真实文件监听、浏览器和跨进程链路 |
 
-发布一个独立的 `arch-model` CLI 包，并可按宿主生态提供可选的扩展或插件包装。CLI 包包含 Web 静态资源、渲染 Worker、离线 Mermaid、顶层通用 `skills/`、多宿主 `setup` 模板、运行时依赖和版本信息。基线 [package.json](../package.json) 声明 `jsdom@^30.0.1`，独立版拟锁定 [jsdom 30.0.1](https://registry.npmjs.org/jsdom/30.0.1)，按其 `engines.node` 设置包约束和启动预检。版本不符时在加载 Worker 前提示支持区间。升级依赖时重验整个运行时交集。`jsdom` 保持为 CLI 包的常规 external 运行时依赖（随 `node_modules` 安装，不打入单文件 bundle），Worker 与 `vendor/mermaid.min.js` 通过 `import.meta.url` 从包所在位置解析。安装后从任意业务目录启动均可工作。保留 [MIT 许可证](../LICENSE) 及第三方资源声明。
+独立的 `arch-model` CLI 包随附 Web 静态资源、渲染 Worker、离线 Mermaid、通用 `skills/`、战斗样例和 [CLI 使用指南](cli.md)。多宿主 `setup` 模板和适配器编入构建产物，TypeScript 源文件、设计与验收记录、历史资料留在源码仓库。`jsdom` 固定为 [30.0.1](https://registry.npmjs.org/jsdom/30.0.1)，通过包管理器安装。Node.js 启动预检与 [package.json](../package.json) 的运行时约束一致，版本不符时在加载 Worker 前提示支持区间。升级依赖时重验运行时交集。通过 `import.meta.url` 定位 Worker 与 `data/vendor/mermaid.min.js`，支持从任意业务目录启动。保留 [MIT 许可证](../LICENSE) 和[第三方资源声明](../THIRD_PARTY.md)。
 
 ## 4. 工作区与本地服务
 
@@ -359,7 +359,7 @@ sequenceDiagram
 | 变化来源 | 检测方式 | 失效与刷新 |
 | --- | --- | --- |
 | 正式图、候选、讨论和内部记录 | `.arch/` 根内文件监听与服务提交事件合并 | 刷新受影响的树、图、讨论与方案，重算阻塞项 |
-| Git HEAD、索引及工作树状态 | 轻量跟踪 `.git/HEAD`（若存在）及窗口恢复焦点、重连或低频触发时查询 Git 状态 | 刷新 Git 差异，分支切换时暂停旧任务并复核范围 |
+| Git HEAD、索引及工作树状态 | 服务启动时通过 `git rev-parse --git-path` 定位当前工作树的 `HEAD`、`index` 和 `logs/HEAD`。缺少 `logs/HEAD` 时额外监听 `refs/heads`，覆盖已暂存且首次提交未改动索引的情况 | 收到事件、窗口恢复焦点或重连时刷新差异。分支切换时暂停旧任务并复核范围 |
 | 业务源码、测试、配置和依赖 | 不常驻监听。严格档按第 7.8 节在复核、授权、批次、测试、归档和手动复查时取快照 | 发现受控输入漂移时标记对应结论过期。默认档日常刷新不扫描源码 |
 
 新增独立的状态失效通知，携带递增序号、类别与状态版本。旧视图流仍按原 DTO 发送树帧，客户端收到失效通知后按需重取状态。丢号和重连均重取完整快照。监听只是提示，批准、授权、实施写入、验收和归档前必须直接复查相关输入。仅因应用读到变化，不得自动授予权限或补写旧基线。
@@ -395,7 +395,7 @@ deletedDiagrams:
   - battle/impl/seq-normal-attack.mmd
 ```
 
-策略沿用 `localize`、`model-shift` 和 `refine-and-shift`。需求裁决沿用 `pending`、`keep`、`cut` 和 `discuss`。用户可从账本定位关联节点。保留或删除的结论需要反馈到目标图中，讨论中的选项应继续显示为未决。小变更可以省略复杂度条目和裁决清单。
+策略沿用 `localize`、`model-shift` 和 `refine-and-shift`。小变更可以省略复杂度条目和裁决清单。登记了 `edgeDecisions` 时，`pending` 和 `discuss` 在账本中保持未决并阻止批准。用户可从裁决项查看关联图谱。用户裁决 `keep` 或 `cut` 后，Agent 按结论调整目标图，保留裁决和理由。`cut` 表示舍弃该需求，不自动删除图谱，也无需为已移除的节点撤回裁决。
 
 ### 7.2 范围和批准清单
 
@@ -445,6 +445,8 @@ deletedDiagrams:
 ### 7.5 图谱校验与覆盖率
 
 检查器先构造所选视图的有效图集合，再解析路径请求。候选校验复用正文和导航解析器，检查元数据、覆盖清单、解析、渲染、引用和决策锚点。计划删除项只存在于比较树，不能作为有效跳转目标。每个请求路径独立核对。目录按路径段展开，重叠项只扫描一次，显式缺失项不能在过滤时丢掉。
+
+全量候选校验和变更验收按 `edgeDecisions` 逐项核对。`keep` 要求图及全部锚点存在于目标视图 T。`cut`、`pending`、`discuss` 允许每个锚点在 T 或方案保存的同路径基线 B 中定位，实施后仍可追溯。未指定锚点时只核对图是否存在。无法定位时报告 `decision` 阶段错误。用基线定位裁决不会恢复已删图的跳转，也不改变删除验收条件。
 
 | 报告字段 | 约定 |
 | --- | --- |
@@ -783,7 +785,17 @@ arch-model mcp
 
 以上为独立命令示例，`serve` 和 `mcp` 是长驻入口，无须按顺序连续执行。所有机器调用支持 `--json`。MCP 的草案、图谱和批注写操作提供同义 CLI 子命令，结构化内容通过标准输入传递，避免在 shell 参数中拼接 Mermaid 文本。
 
-退出码约定为 0 成功、1 校验失败或覆盖不完整、2 参数错误、3 版本或状态冲突、4 环境或服务不可用。机器可读输出写到标准输出，诊断写到标准错误。人工动作需要真实交互式终端展示影响范围并确认，不能依靠 `--json` 或非交互式子进程绕过确认。
+退出码与 [CLI 使用说明](cli.md#退出码) 保持一致。
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 命令成功。方案检查通过后仍须查看 `readyForArchive` 判断能否归档 |
+| 1 | 已生成检查报告，校验失败或覆盖不完整。JSON 返回 `ok=true`、`value.passed=false` |
+| 2 | 请求无效、权限不足、对象缺失或输入数据无效，包括 400、401、403、404、422。人工取消确认也返回 2 |
+| 3 | 409 版本或状态冲突。导出路径已存在时返回 `OUTPUT_EXISTS` 并保留原文件 |
+| 4 | 环境、锁支持、文件读写或服务异常 |
+
+机器可读输出写到标准输出，诊断写到标准错误。人工动作需要真实交互式终端展示影响范围并确认，不能依靠 `--json` 或非交互式子进程绕过确认。
 
 ## 10. 数据保护与故障恢复
 
@@ -830,7 +842,9 @@ arch-model mcp
 
 先写归档副本并核验清单及逐文件摘要，再按第 10.2 节提交终态，仅移除 `.arch/.evolve/<proposalId>/`。兄弟草案及其他文件保持原样，禁止递归清空 `.evolve/`。失败时保留活动数据，恢复按归档键幂等处理。
 
-跨机器或跨 Worktree 共享使用显式 `arch-model proposal export <id> -o <file>` 导出活动方案，已归档方案用 `arch-model proposal export --archive <archiveId> -o <file>` 按当前根内唯一归档 ID 导出脱敏包（包含版本清单、原始基线、显式覆盖、候选讨论、依赖引用、裁决、所选历史证据及逐文件摘要），导出前展示包含的项目内容，去除凭据、绝对路径和会话令牌。
+跨机器或跨 Worktree 共享时，用 `arch-model proposal export <id> -o <file>` 导出活动方案，或用 `arch-model proposal export --archive <archiveId> -o <file>` 导出当前根的归档方案。预览列出范围、文件与讨论等信息。共享包包含方案元数据、原始基线、显式覆盖、候选讨论、裁决、复核摘要及逐文件摘要。会话、授权和运行日志留在本机。
+
+两种导出共用同一检查。图中文字、摘要和讨论中的小写 `/users/profile` 与带 HTTP 方法的无扩展名多段路由（如 `GET /home/feed/latest`）原样保留。时序消息和图中标签也可使用 `/home/feed` 等短路径。摘要和讨论中，`/home/` 等本机目录开头的路径需要写明 HTTP 方法才能按路由识别。检查继续覆盖查询参数和同行文本，识别到 `/Users/` 等本机路径、盘符、UNC 路径或凭据时返回 `422 SENSITIVE_DATA`，不静默改写内容。路径与路由可能同形，共享前仍需人工核对。
 
 导入先在隔离位置校验包版本、路径、大小、摘要、链接与名称冲突。预览与当前工作区的三方差异。人工确认后使用新方案 ID 导入草案，重建当前环境的依赖，历史结论只供参考。源数据不全时只能查看或补齐，不恢复旧权限。物理清理须另行展示受影响版本并确认，禁止清理活动数据或恢复事务仍依赖的副本。
 
@@ -984,6 +998,6 @@ arch-model mcp
 
 ### 12.2 参考资料与实施前复核
 
-- 原项目的 [功能说明](../README.md)、[建模工作流](../data/skills/arch-modeling/SKILL.md) 和 [演进工作流](../data/skills/arch-evolve/SKILL.md) 定义现有行为与迁移兼容范围。
+- 原项目的 [功能说明](legacy-dsh.md)、[建模工作流](../data/skills/arch-modeling/SKILL.md) 和 [演进工作流](../data/skills/arch-evolve/SKILL.md) 定义现有行为与迁移兼容范围。
 - [Agent Skills 开放规范](https://agentskills.io) 与 [Model Context Protocol（MCP）规范](https://modelcontextprotocol.io) 用于核对顶层 `skills/` 结构与通用工具协议。
 - [OpenAI Codex 官方文档](https://developers.openai.com/codex) 与 [OpenAI Codex 开源仓库](https://github.com/openai/codex) 用于核对 `.agents/skills/`、`agents/openai.yaml`、`.codex/config.toml`、`codex://new` 深度链接与 App Server 协议版本。实际接入各宿主时按目标客户端版本验证，记录平台、配置、协议版本和不支持的能力。
